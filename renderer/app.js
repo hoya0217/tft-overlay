@@ -12,7 +12,7 @@ const MAG = '<svg class="mag" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5
 let D = null;
 let lastError = null;
 const S = {
-  tab: 'comps', fx: 'tab', mini: false,
+  tab: 'comps', fx: 'tab', mode: 'full', // 창 크기: full(전체) · compact(간략화) · bar(최소화)
   q: '', chips: [], open: null, detail: {}, detailErr: {}, boardLevel: 'main', selUnit: null, selUnitGlobal: null,
   pinned: localStorage.getItem('pinned') || null, pinQ: '',
   augQ: '', augStage: '', augRarity: '',
@@ -33,6 +33,8 @@ const itemName = (id) => (D.items[id] ? D.items[id].n : String(id).replace(/^DA_
 const augInfo = (id) => D.augments[id] || { n: String(id).replace(/^DA_/, ''), r: '', d: '', rounds: [], tr: [] };
 const pinnedComp = () => (D && S.pinned ? D.comps.find((c) => c.id === S.pinned) : null);
 const openComp = () => (D && S.open ? D.comps.find((c) => c.id === S.open) : null);
+// 배치판이 보여 주는 덱: 간략화에서는 사용 중인 덱, 전체 화면에서는 열어 본 덱
+const boardComp = () => (S.mode === 'compact' ? pinnedComp() : openComp());
 function setPinned(id) {
   S.pinned = id;
   if (id) localStorage.setItem('pinned', id); else localStorage.removeItem('pinned');
@@ -298,31 +300,32 @@ function deckDetailPage(c) {
     <div class="cap center">사용하면 위쪽에 증강 검색이 생깁니다.</div>`;
 }
 function renderBoard(anim) {
-  const c = openComp(); if (!c || !$('board-wrap')) return;
+  const c = boardComp(); if (!c || !$('board-wrap')) return;
   $('board-wrap').innerHTML = boardHtml(c, S.detail[c.id], anim);
 }
 function renderUnitItems(anim) {
-  const c = openComp(); if (!c || !$('unit-items')) return;
+  const c = boardComp(); if (!c || !$('unit-items')) return;
   $('unit-items').innerHTML = unitItemsHtml(S.detail[c.id], anim);
 }
 async function loadDetail(id) {
   if (S.detail[id]) return;
   try { S.detail[id] = await window.api.compDetail(id); delete S.detailErr[id]; } catch (e) { S.detailErr[id] = true; }
-  if (S.open === id && S.tab === 'comps') { const y = $('view').scrollTop; S.fx = null; mount(); $('view').scrollTop = y; }
+  if (S.mode === 'compact') { if (S.pinned === id) { renderCompact(); fit(); } }
+  else if (S.open === id && S.tab === 'comps') { const y = $('view').scrollTop; S.fx = null; mount(); $('view').scrollTop = y; }
 }
 async function selectUnit(key) {
   S.selUnit = S.selUnit === key ? null : key;
-  renderBoard(false); renderUnitItems(true);
+  renderBoard(false); renderUnitItems(true); fit();
   if (!S.selUnit) return;
-  const det = S.detail[S.open];
+  const bc = boardComp(); const det = bc && S.detail[bc.id];
   if (det && (det.unitItems[key] || []).length >= 3) return;
   try { S.selUnitGlobal = { key, rows: await window.api.unitItemTiers(key) }; } catch (e) { S.selUnitGlobal = { key, rows: [] }; }
-  if (S.selUnit === key) renderUnitItems(true);
+  if (S.selUnit === key) { renderUnitItems(true); fit(); }
 }
 function openDeck(id) {
   S.tab = 'comps'; S.open = id; S.boardLevel = 'main'; S.selUnit = null; S.fx = 'push';
-  if (S.mini) setMini(false);
-  mount(); $('view').scrollTop = 0; loadDetail(id);
+  if (S.mode !== 'full') setMode('full'); else mount();
+  $('view').scrollTop = 0; loadDetail(id);
 }
 
 /* ---------- 증강 탭 ---------- */
@@ -433,7 +436,7 @@ function renderPinResults() {
   const c = pinnedComp(); const box = $('pin-results');
   if (!c || !box) return;
   box.innerHTML = pinResultsHtml(c);
-  if (S.mini) window.api.setMini(true, miniHeight());
+  fit();
 }
 function renderPinned() {
   const c = pinnedComp();
@@ -451,26 +454,62 @@ function renderPinned() {
 }
 
 /* ---------- 틀 ---------- */
-function miniHeight() { return $('bar').offsetHeight + $('pinned').offsetHeight + 10 + 72; } // 72 = 유리판 바깥 그림자 여백 위아래
-function setMini(on) {
-  S.mini = on;
-  document.body.classList.toggle('mini', on);
-  $('mini-glyph').setAttribute('d', on ? 'M6 12h12M12 6v12' : 'M6 12h12');
-  renderNav(); renderPinned();
-  window.api.setMini(on, miniHeight());
-  if (on) { setTimeout(() => S.mini && window.api.setMini(true, miniHeight()), 120); setTimeout(() => S.mini && window.api.setMini(true, miniHeight()), 400); if ($('pq')) $('pq').focus(); }
-  else focusSearch();
+// 창 크기 3단계: 전체 → 간략화(증강 검색 + 레벨별 배치도 + 챔피언 아이템) → 최소화(바만)
+const MODE_W = { compact: 520, bar: 440 };
+function modeHeight() {
+  const base = $('bar').offsetHeight + 72 + 8; // 72 = 유리판 바깥 그림자 여백 위아래
+  if (S.mode === 'bar') return base;
+  const inner = $('compact-inner');
+  return base + $('pinned').offsetHeight + (inner ? inner.offsetHeight + 12 : 0);
 }
+function fit() { if (S.mode !== 'full') window.api.setMini(true, modeHeight(), MODE_W[S.mode]); }
+function renderCompact() {
+  const c = pinnedComp(); const host = $('compact');
+  if (!c || S.mode !== 'compact') { host.innerHTML = ''; return; }
+  const det = S.detail[c.id];
+  host.innerHTML = '<div id="compact-inner"><div id="board-wrap">' + boardHtml(c, det, false) + '</div><div id="unit-items">' + unitItemsHtml(det, false) + '</div></div>';
+}
+function setMode(mode) {
+  if (mode === 'compact' && !pinnedComp()) mode = 'bar'; // 사용 중인 덱이 없으면 간략화할 내용이 없다
+  const was = S.mode;
+  if (mode !== was && (mode === 'compact' || was === 'compact') && S.open !== S.pinned) { S.boardLevel = 'main'; S.selUnit = null; }
+  S.mode = mode;
+  document.body.classList.toggle('mini', mode !== 'full');
+  document.body.classList.toggle('mode-compact', mode === 'compact');
+  document.body.classList.toggle('mode-bar', mode === 'bar');
+  if (mode === 'full') { window.api.setMini(false); mount(); $('view').scrollTop = 0; focusSearch(); return; }
+  window.api.setMini(true, modeHeight(), MODE_W[mode]); // 폭부터 맞춘 뒤, 그 폭에서 다시 높이를 잰다
+  mount();
+  setTimeout(fit, 120); setTimeout(fit, 400);
+  if (mode === 'compact' && $('pq')) $('pq').focus();
+}
+function cycleMode() { setMode(S.mode === 'full' ? 'compact' : S.mode === 'compact' ? 'bar' : 'full'); }
 function renderNav() {
-  const back = !S.mini && S.tab === 'comps' && S.open;
+  const c = pinnedComp();
+  const back = S.mode === 'full' && S.tab === 'comps' && S.open;
   $('nav').innerHTML = back ? '<button class="back" data-act="close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>덱</button>'
-    : (S.mini ? '<span class="appname">롤토체스</span>' : '');
+    : S.mode === 'bar' ? '<span class="appname">' + (c ? dot(c.tier) + '<b>' + esc(c.name) + '</b>' : '롤토체스') + '</span>'
+    : S.mode === 'compact' ? '<span class="appname">간략화</span>' : '';
+  const b = (mode, label, title) => '<button class="txt" data-act="mode" data-id="' + mode + '" title="' + title + '">' + label + '</button>';
+  const toCompact = c ? b('compact', '간략화', '증강 검색과 배치도만 보기') : '';
+  const toBar = b('bar', '최소화', '바만 남기기');
+  const toFull = b('full', '펼치기', '전체 화면으로');
+  $('mode-btns').innerHTML = S.mode === 'full' ? toCompact + toBar : S.mode === 'compact' ? toBar + toFull : toCompact + toFull;
 }
 function mount() {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
   $('tabs').dataset.i = String(['comps', 'augments', 'items'].indexOf(S.tab));
   renderNav(); renderPinned();
   const view = $('view');
+  if (S.mode === 'compact') {
+    // 같은 배치판이 두 군데 생기지 않게 전체 화면 내용은 비우고, 간략화 칸에만 그린다
+    view.innerHTML = '';
+    const pc = pinnedComp();
+    if (!pc) { setMode('bar'); return; }
+    renderCompact(); loadDetail(pc.id); fit();
+    return;
+  }
+  $('compact').innerHTML = '';
   if (!D) { view.innerHTML = `<div class="empty">${lastError ? '불러오기 실패<br>' + esc(lastError) : 'MetaTFT에서 받아오는 중…'}</div>`; return; }
   const fx = S.fx ? ' fx-' + S.fx : ''; S.fx = null;
   const c = S.tab === 'comps' ? openComp() : null;
@@ -490,7 +529,7 @@ function mount() {
 }
 function focusSearch() {
   const el = $('q') || $('aq') || $('iq') || $('pq');
-  if (el) { el.focus(); el.select(); }
+  if (el) { el.focus({ preventScroll: true }); el.select(); }
 }
 function onData(p) {
   if (p && p.data) { D = p.data; reindex(); }
@@ -505,7 +544,9 @@ function onData(p) {
 document.addEventListener('error', (e) => { if (e.target && e.target.tagName === 'IMG') e.target.style.visibility = 'hidden'; }, true);
 document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape') return;
-  if (!S.mini && S.tab === 'comps' && S.open) { S.open = null; S.fx = 'pop'; mount(); } else if (!S.mini) setMini(true);
+  if (S.mode === 'full' && S.tab === 'comps' && S.open) { S.open = null; S.fx = 'pop'; mount(); }
+  else if (S.mode === 'full') setMode('compact');
+  else if (S.mode === 'compact') setMode('bar');
 });
 $('tabs').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-tab]');
@@ -515,25 +556,27 @@ $('tabs').addEventListener('click', (e) => {
 });
 document.body.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
-  if (!el || !D) return;
+  if (!el) return;
   const act = el.dataset.act; const id = el.dataset.id;
+  if (act === 'mode') { setMode(id); return; }
+  if (!D) return;
   if (act === 'open' || act === 'pin-open') openDeck(id);
   else if (act === 'close') { S.open = null; S.fx = 'pop'; mount(); }
   else if (act === 'copy') { const c = openComp(); if (c) copyCode(c, shownUnits(c), el); }
   else if (act === 'copy-pin') { const c = pinnedComp(); if (c) { await0(window.api.copy(teamCode(c.units))); el.classList.add('done'); el.innerHTML = CHECK; setTimeout(() => { el.classList.remove('done'); el.innerHTML = COPY; }, 1800); } }
   else if (act === 'unit') selectUnit(id);
-  else if (act === 'level') { S.boardLevel = id; renderBoard(true); }
+  else if (act === 'level') { S.boardLevel = id; renderBoard(true); fit(); }
   else if (act === 'chip-add') addChip(id);
   else if (act === 'chip-del') { S.chips = S.chips.filter((n) => n !== id); renderChips(); renderCompList(); }
-  else if (act === 'use') { const off = S.pinned === id; setPinned(off ? null : id); S.pinQ = ''; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; if (S.mini) window.api.setMini(true, miniHeight()); if (!off && $('pq')) $('pq').focus(); }
+  else if (act === 'use') { const off = S.pinned === id; setPinned(off ? null : id); S.pinQ = ''; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; fit(); if (!off && $('pq')) $('pq').focus(); }
   else if (act === 'chip') { S[el.dataset.group] = id; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; }
   else if (act === 'item-unit') openItemUnit(id);
   else if (act === 'item-back') { S.itemUnit = null; S.itemDetail = null; renderItemBody(); }
   else if (act === 'sort') { S.itemSort = id; renderItemBody(); }
 });
-$('btn-mini').addEventListener('click', () => setMini(!S.mini));
 $('btn-quit').addEventListener('click', () => window.api.quit());
-window.api.onToggleMini(() => setMini(!S.mini));
+window.api.onToggleMini(cycleMode);
+window.api.onExpand(() => setMode('full'));
 window.api.onData(onData);
 window.api.onFocusSearch(focusSearch);
 mount();

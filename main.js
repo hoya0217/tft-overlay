@@ -37,22 +37,28 @@ async function refresh() {
   send('data', { data: latest, error: lastError });
 }
 
-// 접어도 창이 사라지지 않는다: 작은 막대(미니 모드)로 줄었다가 다시 펼쳐진다.
+// 창 크기 3단계: 전체 → 간략화 → 최소화(바). 줄이거나 펼칠 때 사용자가 옮겨 둔 자리(오른쪽 위 모서리)를 유지한다.
 let mini = false;
 let fullBounds = null;
-function setMini(on, height) {
+function setMini(on, height, width) {
   if (!win) return;
-  const h = Math.max(48, Math.min(760, Math.round(Number(height) || 56)));
+  const cur = win.getBounds();
+  const area = screen.getDisplayMatching(cur).workArea;
+  const place = (w, h) => {
+    const y = Math.max(area.y, Math.min(cur.y, area.y + area.height - h));
+    win.setBounds({ x: cur.x + cur.width - w, y, width: w, height: h });
+  };
   if (on) {
-    if (!mini) fullBounds = win.getBounds();
+    if (!mini) fullBounds = cur;
     mini = true;
     win.setMinimumSize(300, 44);
-    const w = 492;
-    win.setBounds({ x: fullBounds.x + fullBounds.width - w, y: fullBounds.y, width: w, height: h }, true);
+    const w = Math.max(300, Math.min(700, Math.round(Number(width) || 492)));
+    const h = Math.max(48, Math.min(area.height - 20, Math.round(Number(height) || 56)));
+    place(w, h);
   } else if (mini) {
     mini = false;
     win.setMinimumSize(460, 420);
-    if (fullBounds) win.setBounds(fullBounds, true);
+    if (fullBounds) place(fullBounds.width, Math.min(fullBounds.height, area.height - 20));
   }
 }
 // 유리가 놓인 자리: 창과 그 창이 올라가 있는 모니터의 위치 (화면 캡처에서 잘라낼 영역 계산용)
@@ -126,7 +132,7 @@ if (!app.requestSingleInstanceLock() && !process.argv.some((a) => a.startsWith('
 app.on('second-instance', () => {
   if (!win || win.isDestroyed()) return;
   if (!win.isVisible()) win.show();
-  if (mini) send('toggle-mini');
+  if (mini) send('expand');
   win.focus();
 });
 
@@ -146,7 +152,7 @@ app.whenReady().then(async () => {
     if (!unitTierCache.has(key)) unitTierCache.set(key, await loadUnitItemTiers(String(key)));
     return unitTierCache.get(key);
   });
-  ipcMain.on('mini', (_e, on, h) => setMini(!!on, h));
+  ipcMain.on('mini', (_e, on, h, w) => setMini(!!on, h, w));
   ipcMain.on('quit', () => app.quit());
   ipcMain.handle('glass-source', () => glassSource());
   ipcMain.handle('copy', (_e, text) => { clipboard.writeText(String(text)); return true; });
