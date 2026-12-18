@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://cdn.metatft.com data:; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src https://cdn.jsdelivr.net">
+<title>롤토체스 오버레이</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="glass"></canvas>
+  <div id="shell">
+  <header id="bar">
+    <div id="nav"></div>
+    <div class="bar-btns">
+      <button id="btn-mini" title="접기 / 펼치기 (Ctrl+Shift+Space)"><svg viewBox="0 0 24 24"><path id="mini-glyph" d="M6 12h12"/></svg></button>
+      <button id="btn-quit" title="종료"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+    </div>
+  </header>
+  <div id="pinned"></div>
+  <main id="view"></main>
+  <nav id="tabs" data-i="0">
+    <button data-tab="comps"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="3"/><path d="M7 6h10M9.5 3h5"/></svg><span>덱</span></button>
+    <button data-tab="augments"><svg viewBox="0 0 24 24"><path d="M12 3l7.8 4.5v9L12 21l-7.8-4.5v-9z"/><path d="M12 9v6M9 12h6"/></svg><span>증강</span></button>
+    <button data-tab="items"><svg viewBox="0 0 24 24"><path d="M14 4l6 6-8 8H6v-6z"/><path d="M4 20l3-3"/></svg><span>아이템</span></button>
+  </nav>
+  </div>
+  <script src="app.js"></script>
+  <script src="glass.js"></script>
+</body>
+</html>
