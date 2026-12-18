@@ -517,3 +517,7 @@ body.mode-bar #bar { height: 48px; }
 
 /* 간략화에서는 증강 검색 카드를 숨기고 배치도와 아이템만 */
 body.mode-compact #pinned { display: none; }
+
+/* 간략화에서는 "챔피언을 누르면…" 안내 문구도 숨긴다 */
+body.mode-compact #unit-items .cap { display: none; }
+body.mode-compact #compact #unit-items:empty, body.mode-compact #compact #unit-items:not(:has(.group)) { margin-top: 0; }
