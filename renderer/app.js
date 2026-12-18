@@ -454,7 +454,7 @@ function renderPinned() {
 }
 
 /* ---------- 틀 ---------- */
-// 창 크기 3단계: 전체 → 간략화(증강 검색 + 레벨별 배치도 + 챔피언 아이템) → 최소화(바만)
+// 창 크기 3단계: 전체 → 간략화(레벨별 배치도 + 챔피언 아이템) → 최소화(바만)
 const MODE_W = { compact: 520, bar: 440 };
 function modeHeight() {
   const base = $('bar').offsetHeight + 72 + 8; // 72 = 유리판 바깥 그림자 여백 위아래
@@ -481,17 +481,15 @@ function setMode(mode) {
   window.api.setMini(true, modeHeight(), MODE_W[mode]); // 폭부터 맞춘 뒤, 그 폭에서 다시 높이를 잰다
   mount();
   setTimeout(fit, 120); setTimeout(fit, 400);
-  if (mode === 'compact' && $('pq')) $('pq').focus();
 }
 function cycleMode() { setMode(S.mode === 'full' ? 'compact' : S.mode === 'compact' ? 'bar' : 'full'); }
 function renderNav() {
   const c = pinnedComp();
   const back = S.mode === 'full' && S.tab === 'comps' && S.open;
   $('nav').innerHTML = back ? '<button class="back" data-act="close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>덱</button>'
-    : S.mode === 'bar' ? '<span class="appname">' + (c ? dot(c.tier) + '<b>' + esc(c.name) + '</b>' : '롤토체스') + '</span>'
-    : S.mode === 'compact' ? '<span class="appname">간략화</span>' : '';
+    : S.mode !== 'full' ? '<span class="appname">' + (c ? dot(c.tier) + '<b>' + esc(c.name) + '</b>' : '롤토체스') + '</span>' : '';
   const b = (mode, label, title) => '<button class="txt" data-act="mode" data-id="' + mode + '" title="' + title + '">' + label + '</button>';
-  const toCompact = c ? b('compact', '간략화', '증강 검색과 배치도만 보기') : '';
+  const toCompact = c ? b('compact', '간략화', '배치도와 아이템만 보기') : '';
   const toBar = b('bar', '최소화', '바만 남기기');
   const toFull = b('full', '펼치기', '전체 화면으로');
   $('mode-btns').innerHTML = S.mode === 'full' ? toCompact + toBar : S.mode === 'compact' ? toBar + toFull : toCompact + toFull;

@@ -514,3 +514,6 @@ body.mode-compact #compact::-webkit-scrollbar { width: 0; }
 /* 최소화: 바만 */
 body.mode-bar #pinned, body.mode-bar #compact { display: none; }
 body.mode-bar #bar { height: 48px; }
+
+/* 간략화에서는 증강 검색 카드를 숨기고 배치도와 아이템만 */
+body.mode-compact #pinned { display: none; }
