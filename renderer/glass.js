@@ -119,16 +119,18 @@
     const d = place.display; const w = place.win;
     return [(w.x - d.x) / d.width, (w.y - d.y) / d.height, w.width / d.width, w.height / d.height];
   }
+  const isSolid = () => document.body.dataset.theme === 'metal' && !document.body.classList.contains('mode-bar');
   function draw() {
     if (document.hidden) return;
     resize();
     const wr = winRect();
-    if (live && video.readyState >= 2) {
+    if (live && video.readyState >= 2 && !isSolid()) {
       gl.bindTexture(gl.TEXTURE_2D, sharpTex);
       try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video); } catch (e) { live = false; }
     }
-    // 흐린 그림: 줄이기 → 가로 → 세로 → 가로 → 세로 (두 번 돌려 매끈하게)
+    // 흐린 그림: 줄이기 → 가로 → 세로 → 가로 → 세로 (두 번 돌려 매끈하게). 뒤가 비치지 않는 메탈 테마에서는 쓰지 않으므로 건너뛴다
     const A = fbo[0], B = fbo[1];
+    if (!isSolid()) {
     gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE0); gl.viewport(0, 0, A.w, A.h);
     gl.useProgram(down.p); gl.uniform1i(down.u.src, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); gl.bindTexture(gl.TEXTURE_2D, sharpTex);
@@ -138,6 +140,7 @@
     for (let i = 0; i < 2; i++) {
       gl.bindFramebuffer(gl.FRAMEBUFFER, B.f); gl.bindTexture(gl.TEXTURE_2D, A.t); gl.uniform2f(blur.u.dir, 1 / A.w, 0); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       gl.bindFramebuffer(gl.FRAMEBUFFER, A.f); gl.bindTexture(gl.TEXTURE_2D, B.t); gl.uniform2f(blur.u.dir, 0, 1 / A.h); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    }
     }
     // 유리판
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height);
@@ -168,25 +171,33 @@
   document.addEventListener('visibilitychange', request);
   draw();
 
-  (async () => {
+  let stream = null; let starting = false;
+  const stopCapture = () => { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } video.srcObject = null; live = false; request(); };
+  const startCapture = async () => {
+    if (stream || starting) return; starting = true;
     try {
       const src = await window.api.glassSource();
       place = src.place;
       if (!src.id) throw new Error('화면을 찾지 못함');
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: src.id, maxWidth: 960, maxHeight: 960, maxFrameRate: FPS } } });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: src.id, maxWidth: 960, maxHeight: 960, maxFrameRate: FPS } } });
       video.srcObject = stream; await video.play();
       live = true;
       // 화면에 새 장면이 들어올 때만 다시 그린다
       // 뒤가 거의 안 비치는 메탈 테마의 큰 판은 뒤 화면을 초당 6번만 새로 그린다 (물방울 · 글래스 테마는 그대로)
       let lastTick = 0;
       const tick = (now) => {
-        const slow = document.body.dataset.theme === 'metal' && !document.body.classList.contains('mode-bar');
-        if (!slow || now - lastTick >= 160) { lastTick = now; request(); }
+        if (!stream) return; // 캡처를 끈 뒤에는 멈춘다
+        if (now - lastTick >= 60) { lastTick = now; request(); }
         video.requestVideoFrameCallback(tick);
       };
       video.requestVideoFrameCallback(tick);
       request();
     } catch (e) { live = false; request(); console.warn('뒤 화면을 받지 못해 단색 유리로 표시:', e.message); }
-  })();
+    starting = false;
+    if (isSolid()) stopCapture(); // 켜는 사이에 메탈로 바뀌었으면 바로 끈다
+  };
+  const syncCapture = () => { if (isSolid()) { if (stream) stopCapture(); } else startCapture(); };
+  new MutationObserver(syncCapture).observe(document.body, { attributes: true, attributeFilter: ['data-theme'] }); // 테마가 바뀔 때만 (마우스를 올릴 때마다 바뀌는 class에는 반응하지 않는다)
+  syncCapture(); request();
   window.__glass = { draw, request, setBlobs: (b, c) => { blobs = b && b.length ? b : null; capsule = blobs && c ? c : null; request(); }, state: () => ({ live, w: video.videoWidth, h: video.videoHeight, place }) };
 })();

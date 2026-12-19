@@ -2570,3 +2570,15 @@ html body[data-theme="metal"].over #pinned { grid-row: 1 !important; grid-column
 html body[data-theme="metal"].over #bar { display: none !important; }
 html body[data-theme="metal"].over #view { grid-row: 1 / -1 !important; }
 html body[data-theme="metal"].over #pinned { grid-row: 1 !important; grid-column: 1 !important; }
+
+/* ============ 1위 배너 왼쪽의 흐르는 무지개 세로줄: 가볍게 ============
+   예전에는 줄의 배경 위치를 매 순간 바꿔 줄과 빛을 통째로 다시 그렸다(펼친 화면 CPU의 대부분).
+   이제 무지개는 미리 그린 긴 띠(.hx-foil > i)를 위아래로 미끄러뜨리기만 한다. 모양 · 색 · 속도(한 바퀴 6초, 올렸을 때 3초)는 그대로 */
+html body[data-theme="metal"] .mx-hero2.top.mx-hero2::before { background: linear-gradient(90deg, rgba(255,255,255,.75), rgba(255,255,255,0) 70%) !important; animation: none !important; }
+html body[data-theme="metal"] .mx-hero2.top .hx-foil { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; z-index: 29; overflow: hidden; pointer-events: none; }
+html body[data-theme="metal"] .mx-hero2.top .hx-foil > i { position: absolute; left: 0; right: 0; top: -220%; height: 440%;
+  background: linear-gradient(180deg, #ffa3cf 0%, #cfaaff 20%, #93dbff 40%, #9dffd8 58%, #ffe993 78%, #ffa3cf 100%) 0 0 / 100% 50% repeat-y;
+  will-change: transform; animation: foilSlide 6s linear infinite; animation-timing-function: linear !important; }
+@keyframes foilSlide { from { transform: translateY(0); } to { transform: translateY(50%); } }
+html body[data-theme="metal"] #view .mx-hero2.top:is(:hover, .hot) .hx-foil > i { animation-duration: 3s; }
+html body[data-theme="metal"].inactive .mx-hero2.top .hx-foil > i { animation-play-state: paused; }

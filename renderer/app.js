@@ -674,7 +674,7 @@ function heroHtml(c, kind) {
   const roster = c.units.slice().sort(byCost).map((x, i) => `<span>${String(i + 1).padStart(2, '0')} ${esc(unitInfo(x).n)} <i>${unitInfo(x).c}</i></span>`).join('');
   const ring = `${c.name} · AVG ${fmt(c.avg)} · TOP4 ${fmt(c.top4, 0)}% · PICK ${fmt(c.pick, 1)}% · `;
   const p = plan(c);
-  return `<div class="mx mx-hero2 ${kind}" data-tier="${esc(c.tier)}"${kind === 'top' ? ` data-act="open" data-id="${esc(c.id)}"` : ''}>
+  return `<div class="mx mx-hero2 ${kind}" data-tier="${esc(c.tier)}"${kind === 'top' ? ` data-act="open" data-id="${esc(c.id)}"` : ''}>${kind === 'top' ? '<i class="hx-foil"><i></i></i>' : ''}
     <div class="hx-art"><img src="${SPLASH}${esc(u.k)}.png" alt=""></div><i class="hx-shade"></i>
     ${ringHtml(ring)}
     <div class="hx-wide" aria-hidden="true"><span>${wide}</span><span>${wide}</span></div>
