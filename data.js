@@ -44,13 +44,14 @@ function cleanDesc(a) {
     .trim();
 }
 
-async function loadAll() {
-  const compsData = await getJson(`${API}/tft-comps-api/comps_data?queue=1100`);
+// queue: 1100 = 솔로 랭크, 1160 = 더블업. 덱 통계와 덱 상세는 모드별로 따로 받는다.
+async function loadAll(queue = 1100) {
+  const compsData = await getJson(`${API}/tft-comps-api/comps_data?queue=${queue}`);
   const set = compsData.tft_set;
   const clusterId = compsData.cluster_id;
 
   const [stats, lookup, augTiers, compAug, unitItems, patch] = await Promise.all([
-    getJson(`${API}/tft-comps-api/comps_stats?queue=1100&patch=current&days=3&rank=${RANKS}&permit_filter_adjustment=true`),
+    getJson(`${API}/tft-comps-api/comps_stats?queue=${queue}&patch=current&days=3&rank=${RANKS}&permit_filter_adjustment=true`),
     getJson(`${DATA}/lookups/${set}_latest_ko_kr.json`),
     optional(getJson(`${API}/tft-stat-api/augments_tiers`)),
     optional(getJson(`${API}/tft-comps-api/comp_augment_tiers?cluster_id=${clusterId}`)),
@@ -134,8 +135,9 @@ async function loadAll() {
   }
 
   return {
-    set, clusterId,
-    rankFilter: (stats.filter_adjustment && stats.filter_adjustment.rank_filter) || RANKS,
+    set, clusterId, queue,
+    // 표본이 적으면(더블업 등) MetaTFT가 에메랄드까지 넓힌다: 실제로 쓴 범위를 기록
+    rankFilter: (stats.filter_adjustment && (stats.filter_adjustment.new_rank_filter || stats.filter_adjustment.rank_filter)) || RANKS,
     rankAdjusted: !!(stats.filter_adjustment && stats.filter_adjustment.override_applied),
     patch: (patch && patch.patch) || (stats.resolved_patch && stats.resolved_patch.patch) || '',
     updated: stats.updated || Date.now(),
@@ -147,8 +149,8 @@ async function loadAll() {
 }
 
 // 챔피언 한 명의 아이템별 성적 (필요할 때만 불러온다).
-async function loadUnitDetail(unitKey) {
-  const d = await getJson(`${API}/tft-stat-api/unit_detail?unit=${encodeURIComponent(unitKey)}`);
+async function loadUnitDetail(unitKey, queue = 1100) {
+  const d = await getJson(`${API}/tft-stat-api/unit_detail?unit=${encodeURIComponent(unitKey)}&queue=${queue}`);
   const all = [0, 0, 0, 0, 0, 0, 0, 0];
   for (const lv of d.levels || []) lv.places.forEach((n, i) => { all[i] += n; });
   const base = placeStats(all) || { avg: 4.5, count: 0 };
@@ -188,8 +190,8 @@ function itemTier(delta) {
 }
 
 // 덱 하나의 상세: 배치, 레벨별 구성, 리롤 구간, 챔피언별 아이템 티어.
-async function loadCompDetail(compId, clusterId) {
-  const res = await getJson(`${API}/tft-comps-api/comp_details?comp=${encodeURIComponent(compId)}&cluster_id=${encodeURIComponent(clusterId)}`);
+async function loadCompDetail(compId, clusterId, queue = 1100) {
+  const res = await getJson(`${API}/tft-comps-api/comp_details?comp=${encodeURIComponent(compId)}&cluster_id=${encodeURIComponent(clusterId)}&queue=${queue}`);
   const d = res.results || {};
 
   // 배치: 챔피언마다 가장 많이 놓인 칸을 겹치지 않게 배정
@@ -213,7 +215,7 @@ async function loadCompDetail(compId, clusterId) {
   // 레벨별 가장 대표적인 구성
   const boards = [];
   const options = d.options || {};
-  for (const lv of Object.keys(options).map(Number).sort((a, b) => a - b)) {
+  for (const lv of Object.keys(options).map(Number).filter((n) => n <= 10).sort((a, b) => a - b)) {
     const list = (options[lv] || []).slice().sort((a, b) => b.score - a.score);
     if (!list.length) continue;
     const top = list[0];
@@ -231,6 +233,30 @@ async function loadCompDetail(compId, clusterId) {
   }
 
   const timing = (d.levels || []).filter((l) => l.stage).map((l) => ({ level: l.level, at: `${l.stage}-${l.round}` }));
+
+  // 레벨별 기물 선택지: 낮은 레벨은 빠른 시작(early_options), 높은 레벨은 최종 선택지(options)
+  const atOf = {};
+  for (const t of timing) atOf[t.level] = t.at;
+  const levelPlans = [];
+  const early = d.early_options || {};
+  const lvSet = new Set([...Object.keys(early), ...Object.keys(options)].map(Number));
+  for (const lv of [...lvSet].filter((n) => n >= 3 && n <= 10).sort((a, b) => a - b)) {
+    const useEarly = (early[lv] || []).length && !(lv >= 8 && (options[lv] || []).length);
+    // 같은 기물 조합(상징만 다른 경우)은 하나로 합친다
+    const merged = {};
+    for (const o of useEarly ? early[lv] : options[lv] || []) {
+      const key = String(o.unit_list || o.units_list || '').split('&').filter(Boolean).sort().join('&');
+      const m = merged[key] || (merged[key] = { units: key, sumPlace: 0, count: 0 });
+      m.sumPlace += o.avg * o.count; m.count += o.count;
+    }
+    const raw = Object.values(merged).map((m) => ({ units: m.units, avg: m.sumPlace / (m.count || 1), count: m.count }));
+    const total = sum(raw.map((o) => o.count)) || 1;
+    const top = Math.max(0, ...raw.map((o) => o.count));
+    const list = raw.filter((o) => o.count >= Math.max(20, top * 0.08))
+      .sort((a, b) => b.count - a.count).slice(0, 4)
+      .map((o) => ({ units: String(o.units || '').split('&').filter(Boolean), avg: o.avg, pcnt: (o.count / total) * 100 }));
+    if (list.length) levelPlans.push({ level: lv, kind: useEarly ? '빠른 시작' : '선택지', at: atOf[lv] || '', list });
+  }
   const finalTotal = sum((d.final_levels || []).map((f) => f.count)) || 1;
   const finals = (d.final_levels || []).map((f) => ({ level: Number(f.level), avg: f.avg, pcnt: (f.count / finalTotal) * 100 }))
     .sort((a, b) => a.level - b.level);
@@ -262,14 +288,14 @@ async function loadCompDetail(compId, clusterId) {
   }
 
   return {
-    id: String(compId), positions, boards, timing, finals, unitStats, unitItems,
+    id: String(compId), positions, boards, timing, levelPlans, finals, unitStats, unitItems,
     rerollLevel, rerollShare: rerollTotal ? (rerollMax / rerollTotal) * 100 : 0,
   };
 }
 
 // 챔피언 전체 통계 기준 아이템 티어 (덱 안 표본이 부족할 때 사용).
-async function loadUnitItemTiers(unitKey) {
-  const det = await loadUnitDetail(unitKey);
+async function loadUnitItemTiers(unitKey, queue = 1100) {
+  const det = await loadUnitDetail(unitKey, queue);
   return det.items.map((r) => {
     const rest = det.games - r.count;
     const without = rest > 20 ? (det.baseAvg * det.games - r.avg * r.count) / rest : det.baseAvg;

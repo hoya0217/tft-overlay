@@ -521,3 +521,345 @@ body.mode-compact #pinned { display: none; }
 /* 간략화에서는 "챔피언을 누르면…" 안내 문구도 숨긴다 */
 body.mode-compact #unit-items .cap { display: none; }
 body.mode-compact #compact #unit-items:empty, body.mode-compact #compact #unit-items:not(:has(.group)) { margin-top: 0; }
+
+/* ============ 운영: 레벨을 누르면 펼쳐지는 기물 선택지 ============ */
+.timing.tap { gap: 4px; }
+.timing.tap button { flex: 1; min-width: 0; padding: 6px 0 7px; border-radius: 12px; text-align: center; font-size: 12px; color: var(--sub); transition: background .25s, transform .3s var(--spring); }
+.timing.tap button b { display: block; font-size: 20px; font-weight: 600; color: var(--text); }
+.timing.tap button i { display: block; font-style: normal; color: var(--text); font-size: 13px; margin-top: 2px; }
+.timing.tap button:hover { background: rgba(255,255,255,.07); }
+.timing.tap button.on { background: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+.timing.tap button:active { transform: scale(.95); }
+.lvpanel { margin-top: 12px; padding-top: 10px; border-top: .5px solid var(--sep); animation: lvIn .35s var(--spring); }
+@keyframes lvIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.lvhead { font-size: 13px; color: var(--sub); margin-bottom: 4px; }
+.lvopt { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.lvopt + .lvopt { border-top: .5px solid var(--sep); }
+.lvopt .avs { flex: 1; min-width: 0; margin-top: 0; gap: 8px; }
+.lvopt .av { width: 30px; height: 30px; border-radius: 8px; }
+.av.temp { opacity: .45; }
+.lvstat { flex: none; text-align: right; font-size: 12px; color: var(--sub); line-height: 1.25; }
+.lvstat b { font-size: 16px; font-weight: 600; color: var(--text); }
+.lvstat i { display: block; font-style: normal; }
+.lvnote { font-size: 12px; color: var(--sub); padding-top: 6px; }
+
+/* 배치판 이름표는 검은 바탕 흰 글자 */
+.hex em { color: #fff; }
+/* 위쪽 사용 중 칸은 가로로 넘치지 않게 (넘치면 높이가 들썩인다) */
+#pinned { overflow-x: hidden; }
+#pinned::-webkit-scrollbar { width: 0; height: 0; }
+
+/* ============ 게임 모드 토글 (솔랭 ↔ 더블업) ============ */
+/* 오른쪽 위 버튼들과 같은 유리 · 같은 높이(28px). 왼쪽 사람 1명, 오른쪽 2명.
+   손잡이는 맑은 유리 방울: 건너갈 때 가는 쪽으로 길게 늘어났다가 출렁이며 자리 잡는다 */
+#nav { display: flex; align-items: center; gap: 8px; }
+.qswitch { position: relative; flex: none; width: 66px; height: 28px; padding: 0; border-radius: 14px; -webkit-app-region: no-drag; cursor: pointer;
+  background: rgba(255,255,255,.12);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 .6px rgba(255,255,255,.1), 0 2px 6px rgba(0,0,0,.18);
+  transition: background .2s, transform .3s cubic-bezier(.3, 1.15, .5, 1); }
+.qswitch:hover { background: rgba(255,255,255,.2); }
+.qswitch:active { transform: scale(.94); }
+.qknob { position: absolute; left: 2px; top: 2px; width: 32px; height: 24px; border-radius: 12px; pointer-events: none;
+  background: radial-gradient(120% 90% at 30% 15%, rgba(255,255,255,.55), rgba(255,255,255,.22) 55%, rgba(255,255,255,.16));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -1px 2px rgba(0,0,0,.12), inset 0 0 0 .6px rgba(255,255,255,.35), 0 2px 6px rgba(0,0,0,.28);
+  transform: translateX(0); transition: transform .42s cubic-bezier(.3, 1.35, .45, 1); }
+.qswitch.duo .qknob { transform: translateX(30px); }
+.qknob { will-change: transform; transition: none; }
+.qic { position: absolute; top: 0; width: 34px; height: 28px; display: grid; place-items: center; pointer-events: none; color: rgba(235,235,242,.5); transition: color .3s; }
+.qic.solo { left: 0; } .qic.duo { right: 0; }
+.qic svg { width: 16px; height: 16px; stroke-width: 1.9; }
+.qswitch:not(.duo) .qic.solo, .qswitch.duo .qic.duo { color: #fff; }
+.qswitch:hover .qic { color: rgba(255,255,255,.8); }
+.qswitch:not(.duo):hover .qic.solo, .qswitch.duo:hover .qic.duo { color: #fff; }
+/* 간략화 · 최소화에서는 지금 모드만 작은 아이콘으로 */
+.qtag { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 2px; border-radius: 14px; flex: none; color: #fff;
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 .6px rgba(255,255,255,.1); }
+.qtag svg { width: 15px; height: 15px; stroke-width: 1.9; }
+/* 뒤로가기도 오른쪽 버튼들과 같은 높이 */
+#nav .back { height: 28px; padding: 0 12px 0 6px; font-size: 13px; font-weight: 600; }
+#nav .back svg { width: 18px; height: 18px; }
+
+#bar { padding: 0 18px; } /* 아래 내용(검색창·카드)과 같은 좌우 여백 */
+/* 토글 자리: 첫 티어 줄(보통 S티어)의 오른쪽 끝 */
+.sec-head .qswitch { margin-left: auto; letter-spacing: 0; }
+.sec-head.only-switch { justify-content: flex-end; margin-top: 18px; }
+.sec-head .qswitch { margin-right: -4px; } /* 오른쪽 끝을 아래 카드 끝과 맞춘다 */
+
+/* ============ 테마 바꾸기 (덱 목록 맨 아래) ============ */
+.mx { display: none; } /* 메탈 테마에서만 보이는 각인·표식 */
+.themebtn { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 14px auto 4px; padding: 8px 16px 8px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text);
+  background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 0 0 .6px rgba(255,255,255,.1), 0 2px 6px rgba(0,0,0,.18); transition: transform .3s var(--spring), background .2s; }
+.themebtn:hover { background: rgba(255,255,255,.2); }
+.themebtn:active { transform: scale(.94); }
+.themebtn .knob { width: 18px; height: 18px; border-radius: 50%; flex: none; background: conic-gradient(from 210deg, rgba(255,255,255,.85), rgba(255,255,255,.25) 40%, #4b5059 40% 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+#rail { display: none; } /* 메탈 테마 전용 왼쪽 레일 */
+#boot, #lite { display: none; } /* 메탈 테마 전용 */
+
+/* ============ 창 버튼: 맥처럼 작은 동그라미 세 개 (빨강 닫기 · 노랑 최소화 · 초록 간략화/펼치기) ============ */
+#mode-btns, #btn-quit, .bar-btns { display: none !important; }
+#lights { display: flex; align-items: center; gap: 8px; flex: none; margin-right: 12px; -webkit-app-region: no-drag; }
+.lt { width: 13px; height: 13px; padding: 0; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.28); transition: background .2s ease, transform .15s ease; }
+.lt i { font-style: normal; font: 700 10px/1 "Segoe UI", sans-serif; color: rgba(0,0,0,.6); opacity: 0; transition: opacity .12s ease; transform: translateY(-.5px); }
+#lights:hover .lt i { opacity: 1; }
+.lt:active { transform: scale(.88); }
+.lt-close { background: #ff5f57; } .lt-min { background: #febc2e; } .lt-zoom { background: #28c840; }
+.lt-zoom.off { background: rgba(255,255,255,.22); pointer-events: none; }
+.lt-zoom.off i { display: none; }
+/* 다른 데를 누르면(이 창이 뒤로 가면) 색이 빠진다 */
+body.inactive .lt { background: rgba(255,255,255,.22); }
+body.inactive #lights:hover .lt-close { background: #ff5f57; } body.inactive #lights:hover .lt-min { background: #febc2e; } body.inactive #lights:hover .lt-zoom:not(.off) { background: #28c840; }
+#bar { justify-content: flex-start; }
+#nav { flex: 1; }
+
+/* ============ 최소화: 작은 물방울 ============ */
+#orb { display: none; }
+html body.mode-bar #bar, html body.mode-bar #pinned, html body.mode-bar #compact, html body.mode-bar #view, html body.mode-bar #rail, html body.mode-bar #boot { display: none !important; }
+html body.mode-bar #shell { display: block !important; height: 56px; border-radius: 28px !important; overflow: hidden;
+  clip-path: inset(0 0 0 calc(100% - 56px) round 28px) !important; transition: clip-path .46s cubic-bezier(.3, 1.3, .45, 1); }
+html body.mode-bar #glass { clip-path: inset(36px 36px 36px calc(100% - 92px) round 28px) !important; -webkit-mask-image: none !important; mask-image: none !important; transition: clip-path .46s cubic-bezier(.3, 1.3, .45, 1); }
+/* 마우스를 올리면 물방울이 왼쪽으로 늘어난다 */
+html body.mode-bar.orb-open #shell { clip-path: inset(0 0 0 0 round 28px) !important; }
+html body.mode-bar.orb-open #glass { clip-path: inset(36px 36px 36px 36px round 28px) !important; }
+html body.mode-bar #shell::before, html body.mode-bar #shell::after { content: none !important; }
+body.mode-bar #orb { display: flex; position: absolute; inset: 0; align-items: center; justify-content: flex-end; -webkit-app-region: drag; }
+.orb-main { width: 56px; height: 56px; flex: none; display: grid; place-items: center; border-radius: 50%; color: #fff; -webkit-app-region: no-drag; animation: orbFloat 3.6s ease-in-out infinite; }
+.orb-main img, .orb-main svg { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; display: block; box-shadow: 0 0 0 1.5px rgba(255,255,255,.45), 0 2px 8px rgba(0,0,0,.4); transition: transform .3s cubic-bezier(.3, 1.4, .5, 1); }
+.orb-main svg { padding: 9px; box-shadow: 0 0 0 1.5px rgba(255,255,255,.35); stroke-width: 1.8; }
+.orb-main:hover img, .orb-main:hover svg { transform: scale(1.08); }
+.orb-main:active img, .orb-main:active svg { transform: scale(.92); }
+.orb-opts { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 10px; -webkit-app-region: no-drag; pointer-events: none; }
+.orb-opt { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+  opacity: 0; transform: translateX(34px) scale(.5); transition: opacity .22s ease, transform .42s cubic-bezier(.3, 1.4, .45, 1), background .16s ease; }
+.orb-opt svg { width: 19px; height: 19px; stroke-width: 2; }
+.orb-opt:hover { background: rgba(255,255,255,.26); }
+.orb-opt.x:hover { background: #ff5f57; }
+/* (지움) 누르는 순간 버튼이 제자리로 튀어 클릭이 안 먹던 규칙 */
+body.orb-open .orb-opts { pointer-events: auto; }
+body.orb-open .orb-opt { opacity: 1; transform: none; }
+body.orb-open .orb-opt:nth-child(3) { transition-delay: .02s; } body.orb-open .orb-opt:nth-child(2) { transition-delay: .06s; } body.orb-open .orb-opt:nth-child(1) { transition-delay: .1s; }
+body.orb-open .orb-main { animation: orbWobble .5s cubic-bezier(.3, 1.4, .45, 1); }
+@keyframes orbFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes orbWobble { 0% { transform: scale(1, 1); } 30% { transform: scale(1.14, .88); } 60% { transform: scale(.95, 1.06); } 100% { transform: scale(1, 1); } }
+/* 창 버튼은 오른쪽 위: 초록 · 노랑 · 빨강 순서 (닫기가 맨 오른쪽) */
+#lights { order: 9; margin: 0 2px 0 12px; flex-direction: row-reverse; }
+
+/* ============ 최소화 (새 모양): 가장자리가 뽀글뽀글 일렁이는 큰 물방울 + 초상. 올리면 스르륵 열린다 ============ */
+html body.mode-bar #glass { clip-path: inset(50%) !important; transition: none; }           /* 유리판 대신 물방울을 직접 그린다 */
+html body.mode-bar { padding: 24px !important; }
+html body.mode-bar #shell, html body.mode-bar.orb-open #shell { height: 84px; border-radius: 0 !important; background: none !important; box-shadow: none !important; border: none !important; overflow: visible; clip-path: none !important; transition: none; }
+body.mode-bar #orb { -webkit-app-region: drag; gap: 0; }
+.orb-main { position: relative; width: 84px; height: 84px; animation: none; border-radius: 50%; background: none; }
+.orb-main .blob { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; color: #fff;
+  background: linear-gradient(160deg, rgba(70,72,82,.92), rgba(24,25,30,.94));
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.55), inset 0 6px 14px rgba(255,255,255,.18), 0 6px 16px rgba(0,0,0,.45);
+  border-radius: 58% 42% 47% 53% / 50% 56% 44% 50%; animation: blobMorph 5.2s ease-in-out infinite; }
+.orb-main .blob img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: inherit; object-fit: cover; box-shadow: none; transition: transform .35s ease; }
+.orb-main .blob svg { width: 44px; height: 44px; padding: 0; box-shadow: none; border-radius: 0; stroke-width: 1.6; }
+/* 물방울 위쪽의 반사광 */
+.orb-main .blob::after { content: ""; position: absolute; left: 16%; top: 9%; width: 42%; height: 24%; border-radius: 50%; background: radial-gradient(ellipse at 50% 40%, rgba(255,255,255,.5), rgba(255,255,255,0) 70%); pointer-events: none; }
+.orb-main:hover .blob img { transform: scale(1.06); }
+.orb-main:active .blob { animation-play-state: paused; transform: scale(.94); }
+body.orb-open .orb-main { animation: none; }
+@keyframes blobMorph {
+  0%, 100% { border-radius: 58% 42% 47% 53% / 50% 56% 44% 50%; transform: rotate(0deg) scale(1); }
+  20% { border-radius: 46% 54% 58% 42% / 56% 44% 56% 44%; transform: rotate(3deg) scale(1.02, .98); }
+  40% { border-radius: 53% 47% 42% 58% / 44% 54% 46% 56%; transform: rotate(-2deg) scale(.98, 1.03); }
+  60% { border-radius: 42% 58% 52% 48% / 55% 46% 54% 45%; transform: rotate(2deg) scale(1.03, .99); }
+  80% { border-radius: 56% 44% 45% 55% / 47% 57% 43% 53%; transform: rotate(-3deg) scale(.99, 1.02); } }
+/* 열리는 패널: 물방울 뒤에서 왼쪽으로 스르륵 */
+.orb-panel { display: flex; align-items: center; gap: 6px; height: 64px; margin-right: -30px; padding: 6px 38px 6px 8px; border-radius: 32px; -webkit-app-region: no-drag;
+  background: linear-gradient(180deg, rgba(48,50,58,.94), rgba(24,25,30,.95)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2), inset 0 1px 0 rgba(255,255,255,.22), 0 6px 16px rgba(0,0,0,.4);
+  opacity: 0; transform: translateX(56px); clip-path: inset(0 0 0 100% round 32px); pointer-events: none;
+  transition: opacity .3s ease, transform .5s cubic-bezier(.22, .8, .24, 1), clip-path .5s cubic-bezier(.22, .8, .24, 1); }
+body.orb-open .orb-panel { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 32px); pointer-events: auto; }
+.orb-panel .orb-opt { width: 90px; height: 52px; border-radius: 26px; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 7px; background: rgba(255,255,255,.08); box-shadow: none; color: #fff;
+  font-size: 13px; font-weight: 600; opacity: 1; transform: none; transition: background .16s ease; }
+.orb-panel .orb-opt svg { width: 20px; height: 20px; stroke-width: 1.9; flex: none; }
+.orb-panel .orb-opt:hover { background: rgba(255,255,255,.22); }
+/* (지움) */
+body.orb-open .orb-opt { transition-delay: 0s !important; }
+
+/* ============ 최소화 (최종): 투명한 물방울 속의 가만히 있는 초상. 올리면 작은 물방울이 똑 떨어져 나와 버튼이 된다 ============ */
+/* 물방울 층(.goo)은 흐림+경계 필터로 서로 가까우면 붙고 멀어지면 끊어진다. 초상과 버튼은 그 위에 따로 얹어 찌그러지지 않는다 */
+#orb .orb-cell { position: absolute; right: 0; top: 0; width: 84px; height: 84px; --dx: -1; --dy: 0; }
+body[data-orb="right"] #orb .orb-cell { left: 0; right: auto; --dx: 1; }
+body[data-orb="up"] #orb .orb-cell { top: auto; bottom: 0; --dx: 0; --dy: -1; }
+body[data-orb="down"] #orb .orb-cell { --dx: 0; --dy: 1; }
+#orb .goo { position: absolute; left: -300px; top: -300px; width: 684px; height: 684px; filter: url(#goo); opacity: .62; pointer-events: none; }
+#orb .g-main, #orb .g-o { position: absolute; background: #23252d; border-radius: 50%; }
+#orb .g-main { left: 300px; top: 300px; width: 84px; height: 84px; animation: blobMorph 5.2s ease-in-out infinite; }
+#orb .g-o { left: 311px; top: 311px; width: 62px; height: 62px; transform: translate(0, 0) scale(.45);
+  transition: transform .7s cubic-bezier(.36, 1.25, .42, 1); transition-delay: calc((var(--n) - var(--k)) * .06s); }
+body.orb-open #orb .g-o { transform: translate(calc(var(--dx) * (16px + var(--k) * 80px)), calc(var(--dy) * (16px + var(--k) * 80px))) scale(1); transition-delay: calc((var(--k) - 1) * .09s); }
+/* 떨어져 나가는 쪽으로 큰 물방울이 살짝 끌려갔다 돌아온다 */
+body.orb-open #orb .g-main { animation: blobPull .7s cubic-bezier(.36, 1.25, .42, 1), blobMorph 5.2s ease-in-out .7s infinite; }
+@keyframes blobPull { 0% { transform: translate(0, 0) scale(1); } 35% { transform: translate(calc(var(--dx) * 7px), calc(var(--dy) * 7px)) scale(calc(1 + .12 * (var(--dx) * var(--dx))), calc(1 + .12 * (var(--dy) * var(--dy)))); } 100% { transform: translate(0, 0) scale(1); } }
+/* 초상: 물방울 한가운데에 고정 */
+#orb .orb-main { position: absolute; left: 9px; top: 9px; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; background: none; animation: none; color: #fff; -webkit-app-region: no-drag; z-index: 2;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.6), 0 3px 10px rgba(0,0,0,.35); transition: transform .25s ease; }
+#orb .orb-main img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; box-shadow: none; transform: none; }
+#orb .orb-main svg { width: 40px; height: 40px; padding: 0; box-shadow: none; border-radius: 0; stroke-width: 1.6; }
+#orb .orb-main:hover { transform: scale(1.04); }
+#orb .orb-main:hover img, #orb .orb-main:hover svg { transform: none; }
+#orb .orb-main:active { transform: scale(.95); }
+/* 유리 물방울의 반사광 (큰 방울 왼쪽 위) */
+#orb .orb-cell::after { content: ""; position: absolute; left: 6px; top: 2px; width: 34px; height: 16px; border-radius: 50%; transform: rotate(-28deg); background: radial-gradient(ellipse, rgba(255,255,255,.75), rgba(255,255,255,0) 70%); pointer-events: none; z-index: 3; }
+/* 버튼: 떨어져 나온 작은 물방울 위에 아이콘 + 글자 */
+#orb .orb-opt { position: absolute; left: 11px; top: 11px; width: 62px; height: 62px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; z-index: 1;
+  background: none; color: #fff; font-size: 10.5px; font-weight: 700; letter-spacing: -.02em; text-shadow: 0 1px 2px rgba(0,0,0,.6); -webkit-app-region: no-drag;
+  box-shadow: inset 0 0 0 1.2px rgba(255,255,255,.42), inset 0 7px 10px rgba(255,255,255,.14);
+  opacity: 0; pointer-events: none; transform: translate(0, 0) scale(.45);
+  transition: transform .7s cubic-bezier(.36, 1.25, .42, 1), opacity .25s ease, background .16s ease; transition-delay: calc((var(--n) - var(--k)) * .06s), 0s, 0s; }
+#orb .orb-opt svg { width: 22px; height: 22px; stroke-width: 1.8; flex: none; }
+body.orb-open #orb .orb-opt { opacity: 1; pointer-events: auto; transform: translate(calc(var(--dx) * (16px + var(--k) * 80px)), calc(var(--dy) * (16px + var(--k) * 80px))) scale(1);
+  transition-delay: calc((var(--k) - 1) * .09s), calc((var(--k) - 1) * .09s + .18s), 0s !important; }
+body.orb-open #orb .orb-opt:hover { background: rgba(255,255,255,.2); }
+body.orb-open #orb .orb-opt:active { background: rgba(255,255,255,.34); }
+/* 열렸을 때도 유리판은 그리지 않는다 (물방울만 보이게) */
+html body.mode-bar.orb-open #glass, html body.mode-bar #glass { clip-path: inset(50%) !important; }
+/* 초상은 물방울 크기에 맞추고, 가장자리는 물방울 속으로 번지며 사라진다 (딱 잘린 테두리 없음) */
+#orb .orb-main { left: 0; top: 0; width: 84px; height: 84px; box-shadow: none; }
+#orb .orb-main img { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 52%, rgba(0,0,0,.55) 64%, transparent 74%); mask-image: radial-gradient(circle at 50% 50%, #000 52%, rgba(0,0,0,.55) 64%, transparent 74%); }
+#orb .g-main { background: #2a2c35; }
+#orb .goo { opacity: .7; }
+
+/* ============ 최소화 (유리 물방울): 물방울 모양은 유리 효과가 직접 그린다. 여기서는 그 위의 초상 · 버튼만 ============ */
+html body.mode-bar #glass, html body.mode-bar.orb-open #glass { clip-path: none !important; }
+#orb .goo { display: none; }
+#orb .orb-cell::after { content: none; }
+/* 초상: 유리 물방울 한가운데. 가장자리는 유리 속으로 번지며 사라져, 물방울 테두리의 굴절과 빛이 그대로 보인다 */
+#orb .orb-main { left: 3px; top: 3px; width: 78px; height: 78px; box-shadow: none; transition: transform .3s cubic-bezier(.3, 1.3, .5, 1); }
+#orb .orb-main img { -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 50%, rgba(0,0,0,.6) 60%, transparent 71%); mask-image: radial-gradient(circle at 50% 50%, #000 50%, rgba(0,0,0,.6) 60%, transparent 71%); }
+#orb .orb-main svg { width: 38px; height: 38px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+#orb .orb-main:hover { transform: scale(1.05); }
+#orb .orb-main:active { transform: scale(.94); }
+/* 버튼: 떨어져 나온 유리 방울 위의 아이콘 + 글자. 위치와 크기는 스프링이 정한다 */
+#orb .orb-opt, body.orb-open #orb .orb-opt { background: none; box-shadow: none; transition: none !important; opacity: 0; color: #fff;
+  font-size: 10.5px; font-weight: 700; letter-spacing: -.01em; gap: 3px; text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 8px rgba(0,0,0,.4); }
+#orb .orb-opt svg { width: 23px; height: 23px; stroke-width: 1.9; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); transition: transform .25s cubic-bezier(.3, 1.4, .5, 1); }
+#orb .orb-opt:hover svg { transform: translateY(-1px) scale(1.12); }
+#orb .orb-opt:active svg { transform: scale(.9); }
+#orb .orb-opt:hover, #orb .orb-opt:active, body.orb-open #orb .orb-opt:hover, body.orb-open #orb .orb-opt:active { background: none; }
+
+/* ============ 최소화 물방울: 더 크게 + 꾹 눌러 끌기 ============ */
+html body.mode-bar #shell, html body.mode-bar.orb-open #shell { height: 112px; }
+body.mode-bar #orb, body.mode-bar #orb * { -webkit-app-region: no-drag; }     /* 끌기는 직접 처리한다 (눌렀다 떼는 것과 구분하려고) */
+#orb .orb-cell { width: 112px; height: 112px; }
+#orb .orb-main { left: 4px; top: 4px; width: 104px; height: 104px; cursor: grab; touch-action: none; }
+#orb .orb-main img { -webkit-user-drag: none; user-select: none; pointer-events: none; }
+#orb .orb-main svg { width: 52px; height: 52px; pointer-events: none; }
+body.orb-drag #orb .orb-main { cursor: grabbing; transform: scale(1.06); }
+#orb .orb-opt, body.orb-open #orb .orb-opt { left: 14px; top: 14px; width: 84px; height: 84px; font-size: 13.5px; gap: 4px; }
+#orb .orb-opt svg { width: 31px; height: 31px; stroke-width: 1.9; }
+
+/* 운영의 레벨별 조합: 초상 아래에 챔피언 이름 */
+.avn { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; width: 40px; flex: none; }
+.avn em { font-style: normal; font-size: 10px; line-height: 1.1; color: var(--sub); white-space: nowrap; max-width: 46px; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.avn.temp em { opacity: .55; }
+.lvopt .avs { gap: 6px; align-items: flex-start; }
+/* 이름을 넣어도 다음 줄로 밀리지 않게: 한 줄 고정, 칸이 모자라면 조금씩 좁아진다 */
+.lvopt .avs { flex-wrap: nowrap; gap: 3px; min-width: 0; }
+.avn { flex: 0 1 40px; min-width: 0; width: auto; }
+.avn em { max-width: 100%; font-size: 9.5px; letter-spacing: -.03em; }
+.lvopt .avn .av { width: 28px; height: 28px; }
+.lvstat { flex: none; }
+/* 운영의 이름 달린 초상: 더 크게 (10명이어도 한 줄) */
+.lvopt .avn .av { width: 33px; height: 33px; }
+.avn { flex: 0 1 44px; }
+.avn em { font-size: 10px; }
+.lvopt .avs { gap: 2px; }
+.lvopt { gap: 6px; }
+/* 마우스가 가까운 버튼: 빛이 살짝 돈다 (--m 은 커진 정도 0~0.3) */
+#orb .orb-opt, body.orb-open #orb .orb-opt { --m: 0; background: radial-gradient(circle at 50% 42%, rgba(255,255,255, calc(var(--m) * 1.5)), rgba(255,255,255,0) 66%); }
+#orb .orb-opt:hover, body.orb-open #orb .orb-opt:hover { background: radial-gradient(circle at 50% 42%, rgba(255,255,255, calc(var(--m) * 1.5)), rgba(255,255,255,0) 66%); }
+#orb .orb-opt svg { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)) drop-shadow(0 0 calc(var(--m) * 26px) rgba(255,255,255,.9)); transition: none; }
+#orb .orb-opt:hover svg, #orb .orb-opt:active svg { transform: none; }
+#orb .orb-opt span { text-shadow: 0 1px 3px rgba(0,0,0,.75), 0 0 calc(var(--m) * 30px) rgba(255,255,255,.8); }
+#orb .orb-main, #orb .orb-main:hover { transition: none; }
+
+/* ============ 최소화 물방울 손질 ============ */
+/* 창 끌기 영역이 버튼을 덮어 클릭이 안 먹던 문제: 최소화에서는 끌기를 직접 처리하므로 끌기 영역을 모두 끈다 */
+html body.mode-bar, html body.mode-bar * { -webkit-app-region: no-drag !important; }
+/* 버튼: 글자 없이 무늬만, 크게 */
+#orb .orb-opt, body.orb-open #orb .orb-opt { left: 18px; top: 18px; width: 76px; height: 76px; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 50% 50%, rgba(255,255,255, calc(var(--m) * 1.1)), rgba(255,255,255,0) 68%); }
+#orb .orb-opt:hover, body.orb-open #orb .orb-opt:hover { background: radial-gradient(circle at 50% 50%, rgba(255,255,255, calc(var(--m) * 1.1)), rgba(255,255,255,0) 68%); }
+#orb .orb-opt svg { width: 40px; height: 40px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#orb .orb-opt[data-id="compact"] svg { fill: rgba(255,255,255,.2); stroke-width: 1.5; }
+#orb .orb-opt span { display: none; }
+
+/* ============ 운영의 레벨별 조합: 성적을 윗줄로 올리고, 초상은 줄 전체 폭을 써서 크게 ============ */
+.lvopt { flex-direction: column; align-items: stretch; gap: 8px; padding: 10px 0 12px; }
+.lvopt .lvstat { order: -1; text-align: left; display: flex; align-items: baseline; gap: 8px; }
+.lvopt .lvstat i { display: inline; }
+.lvopt .avs { flex: none; flex-wrap: nowrap; gap: 5px; align-items: flex-start; }
+.avn { flex: 1 1 0; min-width: 0; max-width: 50px; width: auto; gap: 5px; }
+.lvopt .avn .av { width: 100%; height: auto; aspect-ratio: 1; }
+.avn em { font-size: 10.5px; letter-spacing: -.03em; width: 100%; max-width: 100%; text-align: center; }
+.avn { align-items: stretch; }
+.lvopt .avn .av { display: block; width: 100%; height: auto; aspect-ratio: 1; }
+.lvopt .avn .av img { position: absolute; inset: 0; }
+#orb .orb-opt[data-id="compact"] svg { width: 46px; height: 46px; }
+html body .lvopt .avn .av { width: 100% !important; height: auto !important; aspect-ratio: 1; }
+
+/* ============ 배치에서 고른 챔피언: 나머지를 어둡게 하고, 고른 것은 크게 · 반짝이게 ============ */
+#board-wrap .hex.on { transition: transform .22s cubic-bezier(.3, 1.3, .5, 1), filter .22s ease, opacity .22s ease; }
+#board-wrap.has-sel .hex.on:not(.sel) { filter: brightness(.42) saturate(.55) !important; }
+#board-wrap.has-sel .hex:not(.on) { opacity: .45; }
+html body #board-wrap .hex.sel { transform: scale(1.24) !important; z-index: 5; animation: hexSpark 1.15s ease-in-out infinite alternate !important; }
+html body #board-wrap .hex.sel .hx { background: #fff; }
+@keyframes hexSpark {
+  from { filter: drop-shadow(0 0 3px rgba(255,255,255,.95)) drop-shadow(0 0 9px rgba(255,255,255,.55)) brightness(1.04); }
+  to   { filter: drop-shadow(0 0 5px #fff) drop-shadow(0 0 18px rgba(255,255,255,.95)) brightness(1.18); }
+}
+
+/* ============ 증강 아이콘: 등급별 색 (원본 그림은 전부 보랏빛이라, 등급에 맞게 물들인다) ============ */
+.icon.aug { border-radius: 8px; }
+.icon.aug.r-silver { filter: grayscale(1) brightness(1.28) contrast(1.05); box-shadow: 0 0 0 1.5px #c3cad6; }
+.icon.aug.r-gold { filter: grayscale(1) sepia(1) saturate(3.6) hue-rotate(-8deg) brightness(1.08) contrast(1.05); box-shadow: 0 0 0 1.5px #f2b93b; }
+.icon.aug.r-prismatic { filter: saturate(1.25) brightness(1.08); box-shadow: 0 0 0 1.5px #d9a8ff, 0 0 8px rgba(160,220,255,.45); }
+
+/* 증강 아이콘 (다시): 테두리 없이, 그림 자체의 색을 등급 색으로 바꾼다. 원본의 밝고 어두움은 그대로 두고 색만 입힌다 */
+.icon.aug { display: inline-block; flex: none; vertical-align: middle; border-radius: 8px; box-shadow: none !important; filter: none !important;
+  background-image: var(--img); background-size: cover; background-position: center; background-repeat: no-repeat; }
+.icon.aug.r-silver { background-image: linear-gradient(#c5ccd8, #c5ccd8), var(--img); background-blend-mode: color; }
+.icon.aug.r-gold { background-image: linear-gradient(#f5b62e, #f5b62e), var(--img); background-blend-mode: color; }
+.icon.aug.r-prismatic { background-image: linear-gradient(135deg, #ff4d6d 0%, #ff9a3d 18%, #ffe14d 34%, #4dff9a 50%, #4dc9ff 66%, #8f6bff 82%, #ff5cc8 100%), var(--img); background-blend-mode: color; }
+
+/* ============ 증강 아이콘 (다시): 원본 그림은 검은 바탕 + 파란 원판 + 밝은 무늬로 된 불투명 그림이다.
+   밝은 무늬만 남기고(밝기를 투명도로 쓴다) 바탕은 투명하게 한 뒤, 무늬를 등급 색으로 칠한다. 테두리 없음 ============ */
+.icon.aug { display: inline-block; flex: none; vertical-align: middle; border-radius: 0; box-shadow: none !important; filter: none !important; background: #d9a8ff; background-blend-mode: normal;
+  -webkit-mask-image: var(--img), var(--img); mask-image: var(--img), var(--img);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  mask-mode: luminance, luminance; mask-composite: add; }
+.icon.aug.r-silver { background: linear-gradient(160deg, #ffffff, #cfd6e2 55%, #9aa3b2); }
+.icon.aug.r-gold { background: linear-gradient(160deg, #fff0a8, #ffc83d 50%, #d6921a); }
+.icon.aug.r-prismatic { background: linear-gradient(135deg, #ff5a7a 0%, #ffa24d 18%, #ffe85c 34%, #5dffa6 50%, #5ccfff 66%, #9a7bff 82%, #ff6bd0 100%); }
+
+/* 증강 등급 글자(실버 · 골드 · 프리즘): 아이콘과 같은 색 */
+.cell-sub.rar.r-silver { color: #cfd6e2; }
+.cell-sub.rar.r-gold { color: #ffc83d; }
+.cell-sub.rar.r-prismatic { width: fit-content; color: transparent; background: linear-gradient(90deg, #ff5a7a, #ffa24d, #ffe85c, #5dffa6, #5ccfff, #9a7bff, #ff6bd0); -webkit-background-clip: text; background-clip: text; }
+
+/* "추천" 마크: 황금색 배지 */
+.cell-title .best, .best { display: inline-flex; align-items: center; gap: 3px; margin-left: 7px; padding: 2px 7px 2px 6px; vertical-align: middle; border-radius: 5px; border: 0;
+  font-size: 11px; font-weight: 800; line-height: 1.25; letter-spacing: 0; color: #2a1c00 !important;
+  background: linear-gradient(160deg, #fff0a8 0%, #ffc83d 48%, #d6921a 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(120,70,0,.35), 0 0 0 1px rgba(60,35,0,.5), 0 1px 3px rgba(0,0,0,.4); text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.best::before { content: "★"; font-size: 9px; line-height: 1; }
+html body .cell-sub.rar.r-silver { color: #cfd6e2 !important; opacity: 1; }
+html body .cell-sub.rar.r-gold { color: #ffc83d !important; opacity: 1; }
+html body .cell-sub.rar.r-prismatic { color: transparent !important; opacity: 1; }
+
+/* 덱 상세: "팀 코드 복사"와 "이 덱 사용"을 한 줄에 나란히 */
+.actrow { display: flex; gap: 8px; align-items: stretch; margin-top: 12px; }
+.actrow > .copybtn, .actrow > .primary { flex: 1 1 0; min-width: 0; margin: 0 !important; width: auto; }
+
+/* 덱 상세의 증강 검색 */
+.search.dq { margin: 0 0 8px; }
+#dq-results[hidden] { display: none; }
+#dq-results { margin-bottom: 10px; }
+.sec-label.sub { margin-top: 12px; }
+
+/* 배치판: 육각 칸 묶음을 판 가운데에 놓는다 (전에는 왼쪽에 붙어 오른쪽이 더 비었다) */
+.board { display: grid; justify-content: center; }

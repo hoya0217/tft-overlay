@@ -6,11 +6,21 @@
 <title>롤토체스 오버레이</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="style.css">
+<!-- 메탈 테마용 영문·숫자 글꼴: 그 테마에서 글자가 쓰일 때만 내려받는다 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/michroma@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/share-tech-mono@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/black-ops-one@5/index.css">
+<link rel="stylesheet" href="theme-metal.css">
 </head>
 <body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="goo"><feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -10"/></filter></defs></svg>
   <canvas id="glass"></canvas>
   <div id="shell">
+  <aside id="rail"></aside>
+  <div id="boot"></div><i id="lite"></i>
+  <div id="orb"></div>
   <header id="bar">
+    <div id="lights"><button class="lt lt-close" id="lt-close" title="닫기"><i>×</i></button><button class="lt lt-min" data-act="mode" data-id="bar" title="최소화"><i>−</i></button><button class="lt lt-zoom" data-act="lt-zoom" title="간략화 / 펼치기"><i>+</i></button></div>
     <div id="nav"></div>
     <div class="bar-btns">
       <span id="mode-btns"></span>
