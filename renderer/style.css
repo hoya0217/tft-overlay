@@ -1342,3 +1342,29 @@ body.win-drag, body.win-drag * { user-select: none !important; }
 html body .appname, html body #nav, html body #shell, html body #shell * { -webkit-app-region: no-drag !important; }
 /* 글자 띠는 일정한 속도로 흐른다: 모든 움직임에 부드러운 가감속을 거는 메탈 테마의 공통 규칙이 이 띠에도 걸려, 한 바퀴마다 느려졌다 멈췄다 다시 움직였다 */
 html body #moderail .rt-run { animation-timing-function: linear !important; }
+
+/* 최소화: 화면 오른쪽 아래 구석에 숨어 있다가, 마우스가 구석에 닿으면 카드가 슬쩍 나온다 */
+body.mode-corner { padding: 0 !important; overflow: hidden; }
+body.mode-corner #shell, body.mode-corner #glass, body.mode-corner #orb { display: none !important; }
+#corner { display: none; }
+body.mode-corner #corner { display: block; position: fixed; right: 0; bottom: 0; width: 250px; height: 150px; }
+#corner .cn-card { position: absolute; inset: 0; overflow: hidden; border-radius: 16px 0 0 0; background: #121318; border-top: 1px solid rgba(255,255,255,.16); border-left: 1px solid rgba(255,255,255,.16);
+  box-shadow: -10px -10px 34px rgba(0,0,0,.5); transform: translate(104%, 104%); opacity: 0; transition: transform .26s cubic-bezier(.2,.8,.2,1), opacity .16s linear; will-change: transform; }
+#corner[data-st="peek"] .cn-card { transform: translate(calc(100% - 88px), calc(100% - 72px)); opacity: 1; }
+#corner[data-st="open"] .cn-card { transform: none; opacity: 1; }
+#corner .cn-card::before { content: ""; position: absolute; left: 0; top: 0; width: 46px; height: 2px; background: var(--sig, #ff3b6b); z-index: 3; }
+#corner .cn-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; filter: saturate(.9); transition: transform .26s cubic-bezier(.2,.8,.2,1); }
+#corner[data-st="peek"] .cn-art, #corner[data-st="hide"] .cn-art { transform: translate(-118px, -14px); } /* 슬쩍 나왔을 때 얼굴 쪽이 보이게 그림을 당겨 둔다 */
+#corner .cn-btns button.off { opacity: .38; cursor: default; }
+#corner .cn-btns button.off:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.18); }
+#corner .cn-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,11,14,.05) 0%, rgba(10,11,14,.35) 38%, rgba(10,11,14,.94) 74%); z-index: 1; opacity: 0; transition: opacity .2s linear; }
+#corner[data-st="open"] .cn-card::after { opacity: 1; }
+#corner .cn-txt, #corner .cn-btns { opacity: 0; transition: opacity .18s linear; }
+#corner[data-st="open"] .cn-txt, #corner[data-st="open"] .cn-btns { opacity: 1; transition-delay: .08s; }
+#corner .cn-txt { position: absolute; left: 14px; right: 14px; bottom: 58px; z-index: 2; display: flex; flex-direction: column; gap: 2px; }
+#corner .cn-sub { font-size: 11px; font-weight: 600; letter-spacing: .02em; color: rgba(255,255,255,.62); }
+#corner .cn-name { font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#corner .cn-btns { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; display: flex; gap: 8px; }
+#corner .cn-btns button { flex: 1 1 0; height: 36px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0; border: 1px solid rgba(255,255,255,.18); border-radius: 8px; background: rgba(255,255,255,.08); color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .12s linear, border-color .12s linear; }
+#corner .cn-btns button:hover { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.4); }
+#corner .cn-btns svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

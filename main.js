@@ -78,7 +78,7 @@ function orbFit(x, y) {
 let orbDir = null; // 물방울이 열려 있는 방향 (left/right/up/down)
 let lastPlaced = null; // 프로그램이 마지막으로 창을 놓은 자리
 function noteAnchor() {
-  if (!win || win.isDestroyed() || placing) return;
+  if (!win || win.isDestroyed() || placing || corner) return;
   const b = win.getBounds();
   if (lastPlaced && Math.abs(b.x - lastPlaced.x) <= 2 && Math.abs(b.y - lastPlaced.y) <= 2) return;
   // 물방울이 열린 채로 끌어 옮겼으면, 창 전체가 아니라 물방울 칸의 오른쪽 위를 기준점으로 삼는다
@@ -151,6 +151,60 @@ function placeAt(w, h) {
   placing = true; lastPlaced = { x: Math.round(x), y: Math.round(y) };
   win.setBounds({ x: Math.round(x), y: Math.round(y), width: Math.round(w), height: Math.round(h) });
   setTimeout(() => { placing = false; }, 250);
+}
+// 최소화(모서리): 창을 화면 오른쪽 아래 구석에 숨겨 둔다. 마우스가 구석에 닿으면 카드가 슬쩍 나오고, 올리면 다 나온다.
+// 숨어 있는 동안은 마우스 입력을 그대로 통과시켜 게임을 가리지 않는다.
+const COR_W = 300; const COR_H = 230; // 구석에 두는 창 (카드 250×150 + 그림자 자리)
+const COR_CARD = { w: 250, h: 150 }; const COR_PEEK = { w: 88, h: 72 };
+let corner = false; let corTimer = null; let corState = 'hide'; let corSince = 0; let corForce = null; let corIgnore = null;
+let corFake = null; // 시험용: 가짜 마우스 자리 (구석에서 떨어진 거리)
+let fadeT = null; let fadeSafe = null;
+function winFade(to) {
+  clearInterval(fadeT); clearTimeout(fadeSafe);
+  if (!win || win.isDestroyed()) return;
+  if (!to) { win.setOpacity(0); fadeSafe = setTimeout(() => winFade(1), 700); return; } // 화면 쪽 신호가 안 와도 창이 안 보인 채로 남지 않게
+  let o = win.getOpacity();
+  fadeT = setInterval(() => { o = Math.min(1, o + 0.2); if (win && !win.isDestroyed()) win.setOpacity(o); if (o >= 1) clearInterval(fadeT); }, 16);
+}
+function corSet(st) {
+  if (st === corState) return;
+  corState = st; corSince = Date.now(); send('corner-state', st);
+}
+function corTick() {
+  if (!win || win.isDestroyed() || !corner) return;
+  const b = win.getBounds(); const c = corFake ? { x: b.x + b.width - 1 - corFake.dx, y: b.y + b.height - 1 - corFake.dy } : screen.getCursorScreenPoint();
+  const dx = b.x + b.width - 1 - c.x; const dy = b.y + b.height - 1 - c.y; // 구석에서 떨어진 거리
+  const inside = (r, m) => dx >= -2 && dy >= -2 && dx < r.w + m && dy < r.h + m;
+  if (!corForce) {
+    if (corState === 'hide') { if (dx >= -2 && dy >= -2 && dx <= 5 && dy <= 5) corSet('peek'); }
+    else if (corState === 'peek') {
+      if (!inside(COR_PEEK, 26)) corSet('hide');
+      else if (dx > 9 || dy > 9 || Date.now() - corSince > 320) corSet('open');
+    } else if (!inside(COR_CARD, 22)) corSet('hide');
+  }
+  const ig = corState === 'hide' || !inside(corState === 'open' ? COR_CARD : COR_PEEK, 0);
+  if (ig !== corIgnore) { corIgnore = ig; win.setIgnoreMouseEvents(ig); }
+}
+function setCorner(on) {
+  if (!win || win.isDestroyed()) return;
+  if (on) {
+    if (corner) return;
+    if (!anchor) noteAnchor();
+    const cur0 = win.getBounds();
+    if (!mini) fullBounds = cur0;
+    mini = true; corner = true; orbDir = null; orbCard = false;
+    const d = screen.getDisplayMatching(cur0).bounds; // 모니터 전체: 작업 표시줄 위, 화면의 진짜 구석
+    winFade(0);
+    win.setMinimumSize(100, 44);
+    placing = true; win.setBounds({ x: d.x + d.width - COR_W, y: d.y + d.height - COR_H, width: COR_W, height: COR_H });
+    corState = 'hide'; corIgnore = true; win.setIgnoreMouseEvents(true); send('corner-state', 'hide');
+    setTimeout(() => winFade(1), 160);
+    clearInterval(corTimer); corTimer = setInterval(corTick, 50);
+  } else if (corner) {
+    corner = false; corForce = null; clearInterval(corTimer); corTimer = null;
+    corIgnore = null; win.setIgnoreMouseEvents(false);
+    winFade(0); // 원래 자리로 옮겨 다 그린 뒤에 다시 보인다 (화면 쪽이 reveal 을 보낸다)
+  }
 }
 function setMini(on, height, width) {
   if (!win) return;
@@ -270,6 +324,9 @@ function createWindow() {
     const js = process.argv.find((a) => a.startsWith('--js='));
     // 확인용: 진짜 입력 경로로 마우스 누르기 (이동 → 누름 → 뗌)
     ipcMain.on('dbg-near', (_e, v) => send('orb-near', !!v));
+    ipcMain.on('dbg-corner', (_e, st) => { corForce = st || null; if (st) corSet(st); });
+    ipcMain.on('dbg-cursor', (_e, dx, dy) => { corFake = dx == null ? null : { dx, dy }; });
+    ipcMain.handle('dbg-info', () => ({ ignore: corIgnore, bounds: win.getBounds(), opacity: win.getOpacity(), corner, corState, anchor }));
     ipcMain.handle('dbg-drag', async (_e, x, y, dx) => {
       const wc = win.webContents; x = Math.round(x); y = Math.round(y); const w = (ms) => new Promise((r) => setTimeout(r, ms));
       wc.sendInputEvent({ type: 'mouseMove', x, y }); await w(100);
@@ -329,6 +386,8 @@ app.whenReady().then(async () => {
   ipcMain.on('mini', (_e, on, h, w) => setMini(!!on, h, w));
   ipcMain.handle('orb-open', (_e, ext) => orbOpen(ext));
   ipcMain.on('orb-close', () => orbClose());
+  ipcMain.on('corner', (_e, on) => setCorner(!!on));
+  ipcMain.on('reveal', () => winFade(1));
   ipcMain.on('orb-watch', (_e, on) => orbWatch(on));
   ipcMain.on('orb-state', (_e, open) => { orbOpenState = !!open; });
   // 오른쪽 칸을 잡고 끌기: 마우스를 따라 창을 옮긴다 (크기는 그대로 둔 채)

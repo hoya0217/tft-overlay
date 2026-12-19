@@ -630,7 +630,21 @@ function modeHeight() {
   const inner = $('compact-inner');
   return base + $('pinned').offsetHeight + (inner ? inner.offsetHeight + COMPACT_PAD : 0);
 }
-function fit() { if (S.mode !== 'full') window.api.setMini(true, modeHeight(), MODE_W[S.mode]); }
+function fit() { if (S.mode === 'compact') window.api.setMini(true, modeHeight(), MODE_W[S.mode]); }
+// 최소화: 화면 오른쪽 아래 구석에 숨는다. 마우스가 구석에 닿으면 카드가 슬쩍 나오고, 올리면 펼치기 · 간략화를 고를 수 있다
+function renderCorner() {
+  let host = $('corner');
+  if (S.mode !== 'bar') { if (host && host.dataset.h) { host.innerHTML = ''; host.dataset.h = ''; } return; }
+  if (!host) { host = document.createElement('div'); host.id = 'corner'; host.dataset.st = 'hide'; document.body.appendChild(host); }
+  const pc = pinnedComp(); const c = pc || (D ? bestComp() : null);
+  const h = '<div class="cn-card"' + (c ? ' data-tier="' + esc(c.tier) + '"' : '') + '>' +
+    (c ? '<img class="cn-art" src="' + SPLASH_SM + esc(unitInfo(carryOf(c)).k) + '.png" alt="" draggable="false">' : '') +
+    '<div class="cn-txt"><span class="cn-sub">' + (pc ? '사용 중' : c ? '평균 등수 1위 덱' : '롤체 오버레이') + '</span><span class="cn-name">' + (c ? esc(c.name) : '') + '</span></div>' +
+    '<div class="cn-btns"><button data-act="mode" data-id="full">' + ORB_ICON.full + '<span>펼치기</span></button>' +
+    (pc ? '<button data-act="mode" data-id="compact">' : '<button class="off" disabled title="덱을 사용 중일 때 쓸 수 있어요">') + ORB_ICON.compact + '<span>간략화</span></button></div></div>';
+  if (host.dataset.h !== h) { host.dataset.h = h; host.innerHTML = h; }
+}
+window.api.onCornerState((st) => { const host = $('corner'); if (host) host.dataset.st = st; });
 function renderCompact() {
   const c = pinnedComp(); const host = $('compact');
   if (!c || S.mode !== 'compact') { host.innerHTML = ''; return; }
@@ -645,11 +659,16 @@ function setMode(mode) {
   S.mode = mode;
   document.body.classList.toggle('mini', mode !== 'full');
   document.body.classList.toggle('mode-compact', mode === 'compact');
-  document.body.classList.toggle('mode-strip', mode === 'bar'); // 최소화: 창이 윗줄 한 줄로 말려 올라간다 (윗줄은 전체 화면 때와 똑같은 자리 · 모양)
-  if (mode === 'full') { window.api.setMini(false); mount(); $('view').scrollTop = 0; focusSearch(); return; }
+  document.body.classList.toggle('mode-corner', mode === 'bar'); // 최소화: 화면 오른쪽 아래 구석에 숨는다
+  if (mode === 'bar') { if (was !== 'bar') window.api.corner(true); mount(); return; }
+  // 구석에서 나올 때: 창을 안 보이게 한 채로 원래 자리 · 크기로 돌려놓고, 다 그린 뒤에 보인다 (엉뚱한 자리에 번쩍 나타나지 않게)
+  const fromCorner = was === 'bar';
+  if (fromCorner) { window.api.corner(false); const cn = $('corner'); if (cn) cn.dataset.st = 'hide'; }
+  if (mode === 'full') { window.api.setMini(false); mount(); $('view').scrollTop = 0; focusSearch(); if (fromCorner) setTimeout(() => window.api.reveal(), 90); return; }
   window.api.setMini(true, modeHeight(), MODE_W[mode]); // 폭부터 맞춘 뒤, 그 폭에서 다시 높이를 잰다
   mount();
   setTimeout(fit, 120); setTimeout(fit, 400);
+  if (fromCorner) setTimeout(() => window.api.reveal(), 230);
 }
 function cycleMode() { setMode(S.mode === 'full' ? 'compact' : S.mode === 'compact' ? 'bar' : 'full'); }
 /* ---------- 메탈 테마의 히어로: 주력 챔피언 일러스트 + 그 둘레를 도는 3D 글자 고리 ---------- */
@@ -1001,7 +1020,7 @@ function renderNav() {
 function mount() {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === S.tab));
   $('tabs').dataset.i = String(['comps', 'augments', 'items'].indexOf(S.tab));
-  renderNav(); renderPinned(); renderRail(); syncCut();
+  renderNav(); renderPinned(); renderRail(); syncCut(); renderCorner();
   const view = $('view');
   if (S.mode === 'compact') {
     // 같은 배치판이 두 군데 생기지 않게 전체 화면 내용은 비우고, 간략화 칸에만 그린다
