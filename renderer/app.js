@@ -35,7 +35,11 @@ const augInfo = (id) => D.augments[id] || { n: String(id).replace(/^DA_/, ''), r
 const pinnedComp = () => (D && S.pinned ? D.comps.find((c) => c.id === S.pinned) : null);
 const openComp = () => (D && S.open ? D.comps.find((c) => c.id === S.open) : null);
 // 배치판이 보여 주는 덱: 간략화에서는 사용 중인 덱, 전체 화면에서는 열어 본 덱
-const boardComp = () => (S.mode === 'compact' ? pinnedComp() : openComp());
+// 팀 덱: 더블업에서만 쓴다. 같은 팀원이 하기로 한 덱을 따로 저장해 두고, 위쪽 칸과 간략화에서 내 덱과 나란히 본다
+const teamComp = () => (D && S.queue === 1160 && S.team ? D.comps.find((c) => c.id === S.team) : null);
+// 간략화에서 보여 줄 덱: 내 덱이 기본, '팀 덱'으로 돌려 두었으면 팀 덱. 한쪽만 있으면 있는 쪽
+const compactComp = () => { const p = pinnedComp(); const t = teamComp(); return S.cwho === 'team' && t ? t : (p || t); };
+const boardComp = () => (S.mode === 'compact' ? compactComp() : openComp());
 localStorage.removeItem('theme'); // 예전 버전의 테마 설정은 더 이상 쓰지 않는다
 /* ---------- 테마: 글래스(기본) ↔ 메탈(산업용 장비 느낌) ---------- */
 const SKINS = [['glass', '글래스'], ['metal', '메탈']];
@@ -67,6 +71,12 @@ const mxMeta = (c, cls = '') => `<div class="mx mx-meta${cls}"><span class="mx-i
 // 사용 중인 덱은 솔랭·더블업 따로 기억한다
 const pinKey = () => (S.queue === 1160 ? 'pinned-1160' : 'pinned');
 S.pinned = localStorage.getItem(pinKey()) || null;
+S.team = localStorage.getItem('team-1160') || null; S.cwho = 'me';
+function setTeam(id) {
+  S.team = id;
+  if (id) localStorage.setItem('team-1160', id); else localStorage.removeItem('team-1160');
+  if (!id) S.cwho = 'me';
+}
 function setPinned(id) {
   S.pinned = id;
   if (id) localStorage.setItem(pinKey(), id); else localStorage.removeItem(pinKey());
@@ -169,6 +179,7 @@ function reindex() {
   augTierMap = {};
   for (const t of D.augmentTiers) for (const id of t.ids) augTierMap[id] = t.label;
   if (S.pinned && !D.comps.some((c) => c.id === S.pinned)) setPinned(null); // 메타가 바뀌어 덱이 사라졌으면 해제
+  if (S.queue === 1160 && S.team && !D.comps.some((c) => c.id === S.team)) setTeam(null);
   if (S.open && !D.comps.some((c) => c.id === S.open)) S.open = null;
   S.detail = {}; S.detailErr = {};
   if (S.open) loadDetail(S.open);
@@ -260,7 +271,7 @@ function compRow(c, hits) {
   const stars = new Set(starTargets(c));
   const p = plan(c);
   const units = c.units.slice().sort((x, y) => unitInfo(x).c - unitInfo(y).c).map((k) => av(k, { hit: hits.has(k), star: stars.has(k) })).join('');
-  return `<div class="cell tap deck" data-act="open" data-id="${esc(c.id)}"><i class="tbar tb-${esc(c.tier)}"></i>${deckArt(c)}
+  return `<div class="cell tap deck${c.id === S.pinned ? ' using' : ''}" data-act="open" data-id="${esc(c.id)}"><i class="tbar tb-${esc(c.tier)}"></i>${deckArt(c)}
     <div class="cell-main" data-t="${esc(c.tier)}">${mxMeta(c)}
       <div class="deck-top"><span class="deck-name"><span class="cell-title">${esc(c.name)}</span></span><span class="deck-num">${fmt(c.avg)}<small>등</small></span></div>
       <div class="cell-sub">${p.kind} · ${esc(p.short)}${stars.size ? ' · 3성 ' + stars.size + '명' : ''} · 픽 ${fmt(c.pick, 1)}%</div>
@@ -420,13 +431,14 @@ function deckDetailPage(c) {
   const p = plan(c);
   const targets = starTargets(c);
   const using = S.pinned === c.id;
+  const duo = S.queue === 1160; const teamOn = duo && S.team === c.id;
   const timing = det ? levelPlanHtml(c, det) : '';
   const builds = c.builds.map((b) => `<div class="cell build">${unitArt(b.unit)}${av(b.unit, { cls: 'lg' })}<div class="cell-main"><div class="cell-title">${esc(unitInfo(b.unit).n)}</div></div><div class="icons">${b.items.map(itemImg).join('')}</div></div>`).join('');
   const augs = compAugRows(c).map((r) => augRowHtml(r.id, r.tier)).join('');
   return `${mxMeta(c, " lg")}<h1 class="large">${esc(c.name)}</h1>
     ${heroHtml(c, 'detail')}
     <div class="statline">${dot(c.tier)}<span>평균 <b>${fmt(c.avg)}</b>등</span><span>순방 <b>${fmt(c.top4, 0)}</b>%</span><span>픽 <b>${fmt(c.pick, 1)}</b>%</span></div>
-    <div class="actrow"><button class="copybtn" data-act="copy" data-id="${esc(c.id)}">${COPY}<span>팀 코드 복사</span></button><button class="primary${using ? ' off' : ''}" data-act="use" data-id="${esc(c.id)}">${using ? '사용 해제' : '이 덱 사용'}</button></div>
+    <div class="actrow"><button class="copybtn" data-act="copy" data-id="${esc(c.id)}">${COPY}<span>팀 코드 복사</span></button><button class="primary${using ? ' off' : ''}" data-act="use" data-id="${esc(c.id)}">${using ? '사용 해제' : '이 덱 사용'}</button>${duo ? `<button class="primary off teambtn${teamOn ? ' on' : ''}" data-act="team" data-id="${esc(c.id)}">${teamOn ? '팀 덱 해제' : '팀 덱 저장'}</button>` : ''}</div>
     <div class="sec-label">운영</div>
     <div class="group pad planbox" data-lv="${esc((p.short.match(/\d+/) || [''])[0])}"><div class="plan"><span class="kind">${p.kind}</span>${p.long}</div>${timing}</div>
     <div class="sec-label">3성 목표</div>
@@ -461,7 +473,7 @@ function renderUnitItems(anim) {
 async function loadDetail(id) {
   if (S.detail[id]) return;
   try { S.detail[id] = await window.api.compDetail(id); delete S.detailErr[id]; } catch (e) { S.detailErr[id] = true; }
-  if (S.mode === 'compact') { if (S.pinned === id) { renderCompact(); fit(); } }
+  if (S.mode === 'compact') { const cc = compactComp(); if (cc && cc.id === id) { renderCompact(); fit(); } }
   else if (S.open === id && S.tab === 'comps') { const y = $('view').scrollTop; S.fx = null; mount(); $('view').scrollTop = y; }
 }
 // 덱 위에 마우스가 잠깐 머물면 그 덱의 상세(운영·배치·아이템)를 미리 받아 둔다.
@@ -603,8 +615,17 @@ function renderPinResults() {
   fit();
 }
 function renderPinned() {
-  const c = pinnedComp();
+  const c = pinnedComp(); const t = teamComp();
   const host = $('pinned');
+  if (S.queue === 1160 && (c || t) && S.mode === 'full') { // 더블업: 내 덱과 팀 덱을 위아래로 같이 띄우고, 헷갈리지 않게 MY / TEAM 뱃지를 단다
+    const row = (d, team) => `<div class="group pin${team ? ' team' : ''}" data-id="${esc(d.id)}" data-tier="${esc(d.tier)}">${deckArt(d)}<div class="cell">${dot(d.tier)}<div class="cell-main"><div class="cell-title"><span class="pbadge ${team ? 'team' : 'my'}">${team ? 'TEAM' : 'MY'}</span>${esc(d.name)}</div><div class="cell-sub">${team ? '팀 덱' : '사용 중'}</div></div>` +
+      `<button class="iconbtn" data-act="copy-pin" data-id="${esc(d.id)}" title="팀 코드 복사">${COPY}</button><button class="link" data-act="pin-open" data-id="${esc(d.id)}">보기</button><button class="link" data-act="${team ? 'team' : 'use'}" data-id="${esc(d.id)}">해제</button></div></div>`;
+    const key = 'duo|' + (c ? c.id : '') + '|' + (t ? t.id : '');
+    if (host.dataset.k !== key) { host.dataset.k = key; host.innerHTML = (c ? row(c, false) : '') + (t ? row(t, true) : ''); }
+    renderPinResults();
+    return;
+  }
+  if (host.dataset.k) { host.dataset.k = ''; host.innerHTML = ''; }
   if (!c) {
     host.innerHTML = S.mode === 'bar' ? '<button class="group pin none" data-act="mode" data-id="full"><span class="pn-title">사용 중인 덱이 없어요</span><span class="pn-sub">눌러서 펼치고 덱을 골라 주세요</span></button>' : '';
     return;
@@ -636,7 +657,7 @@ function renderCorner() {
   let host = $('corner');
   if (S.mode !== 'bar') { if (host && host.dataset.h) { host.innerHTML = ''; host.dataset.h = ''; } return; }
   if (!host) { host = document.createElement('div'); host.id = 'corner'; host.dataset.st = 'hide'; document.body.appendChild(host); }
-  const pc = pinnedComp(); const c = pc || (D ? bestComp() : null);
+  const pc = compactComp(); const c = pc || (D ? bestComp() : null);
   const h = '<div class="cn-card"' + (c ? ' data-tier="' + esc(c.tier) + '"' : '') + '>' +
     (c ? '<img class="cn-art" src="' + SPLASH_SM + esc(unitInfo(carryOf(c)).k) + '.png" alt="" draggable="false">' : '') +
     '<div class="cn-txt"><span class="cn-sub">' + (pc ? '사용 중' : c ? '평균 등수 1위 덱' : '롤체 오버레이') + '</span><span class="cn-name">' + (c ? esc(c.name) : '') + '</span></div>' +
@@ -646,13 +667,13 @@ function renderCorner() {
 }
 window.api.onCornerState((st) => { const host = $('corner'); if (host) host.dataset.st = st; });
 function renderCompact() {
-  const c = pinnedComp(); const host = $('compact');
+  const c = compactComp(); const host = $('compact');
   if (!c || S.mode !== 'compact') { host.innerHTML = ''; return; }
   const det = S.detail[c.id];
   host.innerHTML = '<div id="compact-inner"><div id="board-wrap">' + boardHtml(c, det, false) + '</div><div id="unit-items">' + unitItemsHtml(det, false) + '</div></div>';
 }
 function setMode(mode) {
-  if (mode === 'compact' && !pinnedComp()) mode = 'bar'; // 사용 중인 덱이 없으면 간략화할 내용이 없다
+  if (mode === 'compact' && !compactComp()) mode = 'bar'; // 사용 중인 덱이 없으면 간략화할 내용이 없다
   const was = S.mode;
   if (was === 'full' && mode !== 'full' && window.innerWidth >= 460) { fullW = Math.min(700, window.innerWidth); localStorage.setItem('fullW', String(fullW)); } // 전체 화면을 떠날 때 그 폭을 기억한다
   if (mode !== was && (mode === 'compact' || was === 'compact') && S.open !== S.pinned) { S.boardLevel = 'main'; S.selUnit = null; }
@@ -989,8 +1010,15 @@ function guidePage(id) {
   return gTitle('보상 · 확률', '특성과 증강이 주는 보상표입니다. 한 칸에 여러 줄이 있으면 그중 하나가 나옵니다.') + picker +
     '<div class="sec-label">' + esc(cur.n) + '</div>' + (cur.d ? '<p class="g-desc">' + esc(cur.d) + '</p>' : '') + table + src;
 }
+// 간략화 머리줄의 '내 덱 ↔ 팀 덱' 스위치 (더블업에서 둘 다 있을 때만). 솔랭/더블업 스위치와 같은 모양
+function cwhoSwitchHtml() {
+  if (!(pinnedComp() && teamComp())) return '';
+  const team = S.cwho === 'team';
+  return `<button class="qswitch cwsw${team ? ' duo' : ''}" data-act="cwho-toggle" role="switch" aria-checked="${team}" title="${team ? '팀 덱' : '내 덱'} 보는 중 · 눌러서 ${team ? '내 덱' : '팀 덱'}으로">` +
+    `<i class="qknob"></i><span class="qic solo">${Q_ICON[1100]}</span><span class="qic duo">${Q_ICON[1160]}</span></button>`;
+}
 function renderNav() {
-  const c = pinnedComp();
+  const c = S.mode === 'compact' ? compactComp() : (pinnedComp() || teamComp());
   const back = S.mode === 'full' && (S.guide || (S.tab === 'comps' && S.open));
   const qtag = `<span class="qtag" title="${QUEUE_NAME[S.queue]} 통계">${Q_ICON[S.queue]}</span>`;
   const MODE_ICON = { bar: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', compact: ORB_ICON.compact, full: ORB_ICON.full };
@@ -1004,7 +1032,7 @@ function renderNav() {
   $('nav').innerHTML = (S.mode === 'bar'
     ? '<span class="appname">' + qtag + '</span>' + (D ? '<span class="mx mx-head"><span class="mx-tick"><b>' + (S.queue === 1160 ? 'DOUBLE UP' : 'RANKED') + '</b>&nbsp;&nbsp;PATCH&nbsp;' + esc(D.patch) + '</span></span>' : '<span class="appname">롤토체스</span>')
     : S.mode !== 'full'
-    ? '<span class="appname">' + qtag + (c ? dot(c.tier) + '<b>' + esc(c.name) + '</b>' : '롤토체스') + '</span>'
+    ? '<span class="appname">' + qtag + (c ? dot(c.tier) + '<b>' + esc(c.name) + '</b>' : '롤토체스') + '</span>' + (S.mode === 'compact' ? cwhoSwitchHtml() : '')
     : (back ? '<button class="back" data-act="close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>덱</button>' : '') +
       (D ? '<span class="mx mx-head"><span class="mx-tick"><b>' + (S.queue === 1160 ? 'DOUBLE UP' : 'RANKED') + '</b>&nbsp;&nbsp;PATCH&nbsp;' + esc(D.patch) + '</span></span>' : '') + (isMetal() ? '<span class="navq">' + queueSwitchHtml() + '</span>' : ''));
   // 맥 스타일 창 버튼: 초록은 간략화 ↔ 펼치기 (사용 중인 덱이 없으면 간략화할 게 없어 꺼 둔다)
@@ -1025,7 +1053,7 @@ function mount() {
   if (S.mode === 'compact') {
     // 같은 배치판이 두 군데 생기지 않게 전체 화면 내용은 비우고, 간략화 칸에만 그린다
     view.innerHTML = '';
-    const pc = pinnedComp();
+    const pc = compactComp();
     if (!pc) { setMode('bar'); return; }
     renderCompact(); loadDetail(pc.id); fit();
     return;
@@ -1099,7 +1127,7 @@ document.body.addEventListener('click', (e) => {
   else if (act === 'close') { if (S.guide) { S.guide = null; mount(); $('view').scrollTop = 0; } else { S.open = null; S.fx = 'pop'; mount(); } }
   else if (act === 'gpick') { S.guideReward = Number(id) || 0; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; }
   else if (act === 'copy') { const c = openComp(); if (c) copyCode(c, shownUnits(c), el); }
-  else if (act === 'copy-pin') { const c = pinnedComp(); if (c) { await0(window.api.copy(teamCode(c.units))); el.classList.add('done'); el.innerHTML = CHECK; setTimeout(() => { el.classList.remove('done'); el.innerHTML = COPY; }, 1800); } }
+  else if (act === 'copy-pin') { const c = (D && id && D.comps.find((x) => x.id === id)) || pinnedComp(); if (c) { await0(window.api.copy(teamCode(c.units))); el.classList.add('done'); el.innerHTML = CHECK; setTimeout(() => { el.classList.remove('done'); el.innerHTML = COPY; }, 1800); } }
   else if (act === 'unit') selectUnit(id);
   else if (act === 'level') { S.boardLevel = id; renderBoard(true); fit(); }
   else if (act === 'plan-level') {
@@ -1112,7 +1140,27 @@ document.body.addEventListener('click', (e) => {
   }
   else if (act === 'chip-add') addChip(id);
   else if (act === 'chip-del') { S.chips = S.chips.filter((n) => n !== id); renderChips(); renderCompList(); }
-  else if (act === 'use') { const off = S.pinned === id; setPinned(off ? null : id); S.pinQ = ''; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; fit(); if (!off && $('pq')) $('pq').focus(); }
+  else if (act === 'cwho-toggle') { S.cwho = S.cwho === 'team' ? 'me' : 'team'; S.boardLevel = 'main'; S.selUnit = null; mount(); }
+  else if (act === 'use' || act === 'team') { const isTeam = act === 'team'; const off = (isTeam ? S.team : S.pinned) === id; if (isTeam) setTeam(off ? null : id); else setPinned(off ? null : id); S.pinQ = ''; const view = $('view'); const y = view.scrollTop; const topOf = () => { const p = view.querySelector('.page'); return p ? p.getBoundingClientRect().top + view.scrollTop : 0; }; const top0 = topOf(); // 목록 내용이 시작하는 자리 (스크롤과 무관하게)
+    const listOnly = S.mode === 'full' && S.tab === 'comps' && !S.guide && !openComp() && !!view.querySelector('.cell.tap.deck');
+    if (listOnly) { // 덱 목록에서는 목록을 다시 만들지 않는다 (그림을 전부 다시 그리느라 끊겼다): 위쪽 칸과 표시만 바꾼다
+      renderNav(); renderPinned(); renderRail(); syncCut(); renderCorner();
+      view.querySelectorAll('.cell.tap.deck').forEach((el) => el.classList.toggle('using', el.dataset.id === S.pinned));
+    } else { mount(); view.scrollTop = y; }
+    { // 위쪽 '사용 중' 칸이 생기거나 없어지면 목록이 그 높이만큼 밀린다. 스크롤로 상쇄해서 보던 자리를 그대로 두고, 상쇄가 안 되는 만큼(맨 위 근처)은 미끄러지듯 옮긴다
+      const d = topOf() - top0; const page = view.querySelector('.page');
+      if (d && document.body.classList.contains('over')) {
+        // 맨 위에 있을 때는 스크롤로 상쇄하지 않는다: 그러면 맨 윗줄(뒤로가기 버튼 등)이 새로 생긴 칸 밑에 깔린다. 대신 내용이 미끄러져 내려온다
+        const want = y < 2 ? y : y + d; view.scrollTop = Math.max(0, want);
+        const rest = d - (view.scrollTop - y); // 화면에서 실제로 움직이게 되는 양
+        if (page && Math.abs(rest) > 1) {
+          view.classList.add('shifting');
+          const an = page.animate([{ transform: 'translateY(' + (-rest) + 'px)' }, { transform: 'translateY(0)' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+          an.onfinish = an.oncancel = () => view.classList.remove('shifting');
+        }
+      }
+    }
+    fit(); if (!off && !isTeam && $('pq')) $('pq').focus(); }
   else if (act === 'chip') { S[el.dataset.group] = id; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; }
   else if (act === 'item-unit') openItemUnit(id);
   else if (act === 'item-back') { S.itemUnit = null; S.itemDetail = null; renderItemBody(); }
@@ -1257,7 +1305,7 @@ function syncCut() {
   const on = isMetal() && S.mode === 'full';
   document.body.classList.toggle('over', !!on);
   // 덱을 열어 보는 동안(간략화에서는 사용 중인 덱) 화면의 포인트 색을 그 덱의 티어 색으로 맞춘다
-  { const dc = S.mode === 'compact' ? pinnedComp() : (S.mode === 'full' && S.tab === 'comps' ? openComp() : null); document.body.dataset.dtier = dc ? String(dc.tier || '') : ''; }
+  { const dc = S.mode === 'compact' ? compactComp() : (S.mode === 'full' && S.tab === 'comps' ? openComp() : null); document.body.dataset.dtier = dc ? String(dc.tier || '') : ''; }
   document.body.classList.remove('cut');
   if (!on) return;
   // 위쪽 바는 그대로 막혀 있고, 그 아래 덱 칸이 차지하는 높이만 잰다
@@ -1308,4 +1356,31 @@ $('shell').addEventListener('wheel', (e) => {
   document.addEventListener('click', (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
   document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
   document.addEventListener('lostpointercapture', stop, true); window.addEventListener('blur', stop);
+})();
+
+// 덱 목록에서 '사용 중인 덱' 표시: 그 판 바로 뒤에 같은 모양의 흰 판을 깔아 테두리가 빛나 보이게 한다.
+// 어두운 막(다른 덱에 올렸을 때)보다 아래에 있어서, 다른 덱을 고르면 나머지와 같이 어두워진다
+(() => {
+  const view = $('view'); let box = null; let raf = 0;
+  const place = () => {
+    raf = 0;
+    const el = isMetal() ? view.querySelector('.cell.tap.deck.using') : null;
+    if (!el) { if (box && box.isConnected) box.remove(); return; }
+    if (!box) { box = document.createElement('i'); box.className = 'deckuse'; }
+    if (box.parentNode !== view || view.firstChild !== box) view.insertBefore(box, view.firstChild);
+    // 화면에 보이는 자리가 아니라 배치된 자리로 잰다: 목록이 들어올 때의 움직임(잠깐 밀려 있는 상태)에 속지 않게
+    let x = 0; let y = 0; for (let n = el; n && n !== view; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    const cp = getComputedStyle(el).clipPath;
+    const st = [x + 'px', y + 'px', el.offsetWidth + 'px', el.offsetHeight + 'px', cp && cp !== 'none' ? cp : 'inset(0)'].join('|');
+    if (box.dataset.st === st) return;
+    box.dataset.st = st; const p = st.split('|');
+    box.style.left = p[0]; box.style.top = p[1]; box.style.width = p[2]; box.style.height = p[3]; box.style.setProperty('--cp', p[4]);
+  };
+  const ask = () => { if (!raf) raf = requestAnimationFrame(place); };
+  let later = 0; const askSoon = () => { ask(); clearTimeout(later); later = setTimeout(ask, 500); }; // 그림이 늦게 떠서 자리가 밀리는 경우까지 한 번 더 맞춘다
+  new MutationObserver(askSoon).observe(view, { childList: true, subtree: true });
+  view.addEventListener('load', ask, true);
+  new MutationObserver(ask).observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new ResizeObserver(ask).observe(view);
+  ask();
 })();

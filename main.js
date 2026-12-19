@@ -176,7 +176,7 @@ function corTick() {
   const dx = b.x + b.width - 1 - c.x; const dy = b.y + b.height - 1 - c.y; // 구석에서 떨어진 거리
   const inside = (r, m) => dx >= -2 && dy >= -2 && dx < r.w + m && dy < r.h + m;
   if (!corForce) {
-    if (corState === 'hide') { if (dx >= -2 && dy >= -2 && dx <= 5 && dy <= 5) corSet('peek'); }
+    if (corState === 'hide') { if (dx >= -2 && dy >= -2 && dx <= 5 && dy <= 5) corSet('open'); } // 중간에 멈추지 않고 한 번에 나온다
     else if (corState === 'peek') {
       if (!inside(COR_PEEK, 26)) corSet('hide');
       else if (dx > 9 || dy > 9 || Date.now() - corSince > 320) corSet('open');
@@ -199,7 +199,7 @@ function setCorner(on) {
     placing = true; win.setBounds({ x: d.x + d.width - COR_W, y: d.y + d.height - COR_H, width: COR_W, height: COR_H });
     corState = 'hide'; corIgnore = true; win.setIgnoreMouseEvents(true); send('corner-state', 'hide');
     setTimeout(() => winFade(1), 160);
-    clearInterval(corTimer); corTimer = setInterval(corTick, 50);
+    clearInterval(corTimer); corTimer = setInterval(corTick, 33);
   } else if (corner) {
     corner = false; corForce = null; clearInterval(corTimer); corTimer = null;
     corIgnore = null; win.setIgnoreMouseEvents(false);

@@ -2606,3 +2606,25 @@ html body[data-theme="metal"] #view .mx-hero2.top.mx-hero2.mx-hero2:is(:hover, .
 html body[data-theme="metal"] #view .mx-hero2.top.mx-hero2.mx-hero2:is(:hover, .hot) .hx-wide.hx-wide::after { animation: none !important; background: none !important; }
 html body[data-theme="metal"] #view .deckglow.deckglow.deckglow[data-tier="hero"]::after, html body[data-theme="metal"] #view .deckglow.deckglow.deckglow[data-tier="hero"].on::after { animation: none !important; }
 body.inactive .mx-hero2.top .ff > i { animation-play-state: paused; }
+
+/* 덱 목록의 '사용 중인 덱': 흰 테두리가 빛나고 그림에 색이 들어와 있다. 커지지는 않는다.
+   판과 빛 모두 어두운 막(z-index 1)보다 아래라서, 다른 덱에 올리면 나머지와 같이 어두워진다 */
+.deckuse { display: none; }
+html body[data-theme="metal"] #view .deckuse { display: block; position: absolute; z-index: 0; pointer-events: none; filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 7px rgba(255,255,255,.8)) drop-shadow(0 0 16px rgba(255,255,255,.4)); }
+html body[data-theme="metal"] #view .deckuse::after { content: ""; position: absolute; inset: -2px; background: #fff; clip-path: var(--cp); }
+html body[data-theme="metal"] #view .cell.tap.deck.using { position: relative; z-index: 0; }
+html body[data-theme="metal"] #view .cell.tap.deck.using:is(:hover, .hot) { z-index: 2; }
+html body[data-theme="metal"] #view .cell.tap.deck.using .mx-art img { opacity: 1; filter: none; }
+html body[data-theme="metal"] #view .cell.tap.deck.using .av img, html body[data-theme="metal"] #view .cell.tap.deck.using .av:has(.st) img { filter: none; }
+html body[data-theme="metal"] #view .cell.tap.deck.using .cell-title { color: #fff; }
+html body[data-theme="metal"] #view .cell.tap.deck.using > .tbar { opacity: 1; }
+html body[data-theme="metal"] #view .deckuse { transition: opacity .18s linear; }
+html body[data-theme="metal"] #view.shifting .deckuse { opacity: 0; transition: none; }
+
+/* 더블업 전용: 팀 덱 */
+html body[data-theme="metal"] #pinned .group.pin + .group.pin { margin-top: 8px; }
+html body[data-theme="metal"] .actrow > .teambtn.on { color: #fff; }
+html body[data-theme="metal"] #nav .cwsw { margin-left: auto; flex: none; }
+html body[data-theme="metal"] #pinned .pbadge { display: inline-block; vertical-align: 2px; margin-right: 8px; padding: 2px 6px 1px; font-family: "Share Tech Mono", ui-monospace, monospace; font-size: 11px; font-weight: 700; letter-spacing: .08em; line-height: 1.2; }
+html body[data-theme="metal"] #pinned .pbadge.my { background: #fff; color: #0b0c0f; }
+html body[data-theme="metal"] #pinned .pbadge.team { background: #5cc8ff; color: #06131c; }
