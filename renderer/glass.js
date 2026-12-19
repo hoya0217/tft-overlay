@@ -23,7 +23,7 @@
       for (int i=-12;i<=12;i++){ float k = float(i); float w = exp(-k*k/50.); vec2 q = clamp(uv + dir*k, vec2(0.002), vec2(0.998)); acc += texture2D(src, vec2(q.x, 1.-q.y))*w; sum += w; }
       gl_FragColor = acc/sum; }`;
   const GLASS = `precision highp float; varying vec2 uv;
-    uniform sampler2D soft; uniform sampler2D sharp; uniform vec2 res; uniform vec4 win; uniform float inset; uniform float radius; uniform float dpr; uniform float live; uniform vec3 tint; uniform float tintA;
+    uniform sampler2D soft; uniform sampler2D sharp; uniform vec2 res; uniform vec4 win; uniform float inset; uniform float radius; uniform float dpr; uniform float live; uniform vec3 tint; uniform float tintA; uniform float solid;
     uniform vec4 blob[4]; uniform float blobN; // 물방울 모드: 원 여러 개(x, y, 반지름, 붙는 정도)를 매끈하게 이어 붙인다
     float smin(float a, float b, float k){ float h = clamp(.5 + .5*(b-a)/k, 0., 1.); return mix(b, a, h) - k*h*(1.-h); }
     uniform vec4 cap; uniform float capR; // 한쪽으로 길게 늘어난 몸통 (선분 a→b 둘레의 알약 모양)
@@ -55,6 +55,11 @@
       vec3 cb = vec3(softAt(p+off*.92).r, softAt(p+off).g, softAt(p+off*1.08).b);
       vec3 col = mix(cb, cs, pow(x,9.)*.25);
       if (live < .5) col = vec3(.2,.2,.23);
+      if (solid > .5 && !drop) {
+        // 메탈 테마: 뒤 화면이 전혀 비치지 않는 불투명한 먹색 바탕. 가장자리에 가는 빛 테두리만 둔다
+        vec3 mc = vec3(.105,.108,.120) + .05 * sat(1.2 - t) * sat(t*2. + .35); // 이전 배경이 보이던 짙은 먹색 (순수한 검정이 아니다)
+        gl_FragColor = vec4(clamp(mc,0.,1.)*A, A + sh); return;
+      }
       float lum = dot(col, vec3(.3,.59,.11));
       col = mix(vec3(lum), col, 1.35);                       // 채도
       col += .045 * sat(1. - (p.y - inset)/(res.y - 2.*inset)); // 위쪽에 맺히는 빛
@@ -144,6 +149,7 @@
     gl.uniform1f(glass.u.inset, INSET); gl.uniform1f(glass.u.radius, Math.min(document.body.classList.contains("mode-bar") ? 999 : document.body.dataset.theme === "metal" ? 16 : RADIUS, (Math.min(cssW, cssH) - 2 * INSET) / 2)); gl.uniform1f(glass.u.dpr, dpr); gl.uniform1f(glass.u.live, live ? 1 : 0);
     const TINT = TINTS[document.body.dataset.theme] || TINTS.glass;
     gl.uniform3f(glass.u.tint, TINT[0], TINT[1], TINT[2]); gl.uniform1f(glass.u.tintA, blobs ? 0.16 : TINT[3]);
+    gl.uniform1f(glass.u.solid, document.body.dataset.theme === 'metal' && !document.body.classList.contains('mode-bar') ? 1 : 0);
     const flat = new Float32Array(16); const nb = blobs ? Math.min(4, blobs.length) : 0;
     for (let i = 0; i < nb; i++) flat.set(blobs[i], i * 4);
     gl.uniform4fv(gl.getUniformLocation(glass.p, "blob"), flat); gl.uniform1f(glass.u.blobN, nb);

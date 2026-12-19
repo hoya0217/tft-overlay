@@ -2500,3 +2500,73 @@ html body[data-theme="metal"][data-dtier="D"] { --sig: #bfff7f; --sig-rgb: 191, 
 /* 맨 윗줄 글자: 더블업에서 'DOUBLE UP PATCH …'가 잘리지 않게 폭 제한을 푼다 */
 html body[data-theme="metal"] #nav .mx-head { max-width: none !important; width: auto !important; flex: 0 0 auto !important; overflow: visible !important; }
 html body[data-theme="metal"] #nav .mx-head .mx-tick { max-width: none !important; width: auto !important; overflow: visible !important; }
+
+/* 켤 때: 데이터를 받는 동안 로딩 화면이 그대로 덮고 있다 (사라지는 움직임은 데이터가 온 뒤에 시작) */
+html body[data-theme="metal"].mx-boot.mx-hold:not(.mini) #boot { animation: none !important; opacity: 1 !important; }
+
+/* 단계 버튼이 생겼으므로, 같은 일을 하던 노랑 · 초록 창 버튼은 숨긴다 (빨강 닫기만 남긴다) */
+html body[data-theme="metal"] #lights .lt-min, html body[data-theme="metal"] #lights .lt-zoom { display: none !important; }
+html body[data-theme="metal"] #nav .modeseg { margin-right: 10px; }
+html body[data-theme="metal"] #nav .modeseg .mb { border-radius: 0; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
+/* 덱에 마우스를 올려 어두워질 때 단계 버튼도 윗줄과 같이 어두워진다 (#nav 전체가 어두워지므로 따로 할 것은 없다) */
+
+/* 닫기를 윗줄 왼쪽 끝으로 옮겼으므로 오른쪽의 빨간 창 버튼은 숨긴다. 왼쪽 여백은 닫기가 들어갈 만큼만 넓힌다 */
+html body[data-theme="metal"] #lights { display: none !important; }
+html body[data-theme="metal"] #nav .mb.xb { border-radius: 0; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); margin-right: 8px; }
+html body[data-theme="metal"] #nav .modeseg { margin-right: 0; }
+/* 윗줄의 티어 글자: 전체 · 간략화 · 최소화 어느 단계에서나 같은 자리(네모 한가운데)에 오게 한다 */
+html body[data-theme="metal"] #bar .appname .tdot { box-sizing: border-box !important; padding-top: .22em !important; line-height: 1 !important; display: grid !important; place-items: center !important; }
+html body[data-theme="metal"] #nav .modeseg { margin: 0 8px 0 0; }
+html body[data-theme="metal"] #nav .mb.xb { margin: 0 0 0 auto; }
+
+/* 왼쪽 세로 칸의 단계 버튼: 메탈 테마의 깎인 모서리. 칸과 내용 사이에는 가는 세로선을 둔다 */
+html body[data-theme="metal"] #moderail .mb { border-radius: 0; clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
+html body[data-theme="metal"] #shell::before { content: "" !important; position: absolute; left: 47px; top: 10px; bottom: 10px; width: 1px; background: rgba(255,255,255,.07); pointer-events: none; z-index: 2; }
+html body[data-theme="metal"] #moderail { transition: filter .2s ease .12s; }
+html body[data-theme="metal"].deckdim #moderail { filter: brightness(.42); transition-delay: 0s; }
+html body[data-theme="metal"] #nav .mb.xb { margin: 0 0 0 auto; }
+
+/* 배경의 빨간(덱을 열면 티어 색) 빛을 없앤다: 은은한 사선 무늬만 남긴다 */
+html body[data-theme="metal"]:not(.mode-bar) #lite { background: repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 1px, rgba(255,255,255,0) 1px 9px) !important; }
+/* 덱이 없을 때의 안내 칸: 덱 칸과 같은 판 모양이되, 테두리는 점선으로 흐리게 */
+html body[data-theme="metal"] #pinned .group.pin.none { background: none !important; outline: 1.2px dashed rgba(255,255,255,.22); outline-offset: -1.2px; animation: none !important; filter: none !important; }
+html body[data-theme="metal"] #pinned .group.pin.none::after, html body[data-theme="metal"] #pinned .group.pin.none::before { content: none !important; }
+html body[data-theme="metal"] #pinned .group.pin.none:hover { outline-color: #fff; }
+html body[data-theme="metal"] #pinned .group.pin.none:hover .pn-title { color: #fff; }
+/* 최소화: 덱 칸 뒤의 어두운 띠를 없애고(윗줄과 같은 바탕), 안내 칸의 점선이 모서리에서 끊기지 않게 한다 */
+html body[data-theme="metal"].mode-strip #pinned { background: none !important; border: 0 !important; box-shadow: none !important; padding: 10px 14px 14px !important; }
+html body[data-theme="metal"] #pinned .group.pin.none { clip-path: none !important; border-radius: 0 !important; }
+
+/* 세로 칸이 오른쪽으로 갔으므로 구분선도 오른쪽에 */
+html body[data-theme="metal"] #shell::before { left: auto; right: 47px; }
+/* 최소화: 덱 칸의 위아래 여백을 같게 */
+html body[data-theme="metal"].mode-strip #pinned { padding: 14px 14px 14px !important; }
+html body[data-theme="metal"].mode-strip #pinned { padding: 12px 14px 12px !important; }
+html body[data-theme="metal"].mode-strip #pinned { padding: 14px 14px 10px !important; }
+/* 최소화: 덱 칸을 창 높이 한가운데에 둔다 (위아래 여백이 같다) */
+html body[data-theme="metal"].mode-strip #pinned, html body.mode-strip #pinned { position: absolute !important; left: 0; right: 48px; top: 0; bottom: 0; display: flex !important; align-items: center; padding: 0 14px !important; margin: 0 !important; box-sizing: border-box; }
+html body.mode-strip #pinned > .group.pin { width: 100%; margin: 0 !important; flex: 1 1 auto; }
+
+/* 윗줄의 솔랭/더블업 토글: 스위치가 손잡이보다 작게 잡혀 있어서 손잡이가 아래로 치우치고(위 2 · 아래 0) 더블업 쪽에서 오른쪽이 잘렸다.
+   손잡이(32×24, 30만큼 이동)에 맞는 크기로 바로잡는다: 사방 여백 2 */
+html body[data-theme="metal"] #nav .navq .qswitch { width: 66px !important; height: 28px !important; border-radius: 14px !important; margin: 0 !important; }
+html body[data-theme="metal"] #nav .navq { height: 28px; }
+html body[data-theme="metal"] #nav { overflow: visible; }
+
+/* 게임 가이드: 메탈 테마의 깎인 모서리와 판 모양에 맞춘다 */
+html body[data-theme="metal"] #moderail .mb.gb { border-radius: 0; }
+html body[data-theme="metal"] .g-pool { clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+html body[data-theme="metal"] .g-chip { clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px); }
+html body[data-theme="metal"] .page.guide .sec-label { margin-top: 22px; }
+html body[data-theme="metal"] .page.guide .g-head + .sec-label, html body[data-theme="metal"] .page.guide .g-cols .sec-label:first-child { margin-top: 6px; }
+html body[data-theme="metal"] .page.guide .g-formula + .g-cols .sec-label:first-child { margin-top: 20px; }
+
+/* 전체 화면: 윗줄 없이 목록과 사용 중인 덱 칸이 판 맨 위부터 시작한다 */
+html body[data-theme="metal"].over #bar { display: none !important; }
+html body[data-theme="metal"].over #view { grid-row: 1 / -1 !important; }
+html body[data-theme="metal"].over #pinned { grid-row: 1 !important; grid-column: 1 !important; }
+
+/* 전체 화면: 윗줄 없이 목록과 사용 중인 덱 칸이 판 맨 위부터 시작한다 */
+html body[data-theme="metal"].over #bar { display: none !important; }
+html body[data-theme="metal"].over #view { grid-row: 1 / -1 !important; }
+html body[data-theme="metal"].over #pinned { grid-row: 1 !important; grid-column: 1 !important; }

@@ -370,12 +370,15 @@ function unitItemsHtml(det, anim) {
   const k = S.selUnit;
   if (!k) return '<div class="cap">챔피언을 누르면 어울리는 아이템이 나옵니다.</div>';
   const u = unitInfo(k);
+  // 이 덱에서 이 챔피언의 핵심 아이템 (덱에 정해진 조합이 있을 때만): 이름 오른쪽 끝에 보여 준다
+  const bc = boardComp(); const core = bc && (bc.builds || []).find((b) => b.unit === k);
+  const coreHtml = core && core.items.length ? `<div class="icons core" title="핵심 아이템">${core.items.map(itemImg).join('')}</div>` : '';
   let rows = (det && det.unitItems[k]) || [];
   if (rows.length < 3) {
     if (S.selUnitGlobal && S.selUnitGlobal.key === k) rows = S.selUnitGlobal.rows;
     else return `<div class="group pad"><div class="cell-title">${esc(u.n)}</div><div class="cell-sub">아이템 불러오는 중…</div></div>`;
   }
-  let h = `<div class="group${anim ? ' fx' : ''}"><div class="cell">${av(k, { cls: 'lg' })}<div class="cell-main"><div class="cell-title">${esc(u.n)}</div><div class="cell-sub">추천 아이템</div></div></div>`;
+  let h = `<div class="group${anim ? ' fx' : ''}"><div class="cell">${av(k, { cls: 'lg' })}<div class="cell-main"><div class="cell-title">${esc(u.n)}</div><div class="cell-sub">추천 아이템</div></div>${coreHtml}</div>`;
   let any = false;
   for (const t of ['S', 'A', 'B']) {
     const list = rows.filter((r) => r.tier === t).slice(0, 6);
@@ -484,7 +487,7 @@ async function selectUnit(key) {
   if (S.selUnit === key) { renderUnitItems(true); fit(); }
 }
 function openDeck(id) {
-  S.tab = 'comps'; S.open = id; S.boardLevel = 'main'; S.planLevel = null; S.selUnit = null; S.fx = 'push'; S.pinQ = '';
+  S.guide = null; S.tab = 'comps'; S.open = id; S.boardLevel = 'main'; S.planLevel = null; S.selUnit = null; S.fx = 'push'; S.pinQ = '';
   if (S.mode !== 'full') setMode('full'); else mount();
   $('view').scrollTop = 0; loadDetail(id);
 }
@@ -602,7 +605,10 @@ function renderPinResults() {
 function renderPinned() {
   const c = pinnedComp();
   const host = $('pinned');
-  if (!c) { host.innerHTML = ''; return; }
+  if (!c) {
+    host.innerHTML = S.mode === 'bar' ? '<button class="group pin none" data-act="mode" data-id="full"><span class="pn-title">사용 중인 덱이 없어요</span><span class="pn-sub">눌러서 펼치고 덱을 골라 주세요</span></button>' : '';
+    return;
+  }
   // 같은 덱이면 입력창을 다시 만들지 않는다 (입력 중 포커스 유지)
   if (!host.firstElementChild || host.firstElementChild.dataset.id !== c.id) {
     host.innerHTML = `<div class="group pin" data-id="${esc(c.id)}" data-tier="${esc(c.tier)}">${deckArt(c)}<div class="cell">${dot(c.tier)}<div class="cell-main"><div class="cell-title">${esc(c.name)}</div><div class="cell-sub">사용 중</div></div>` +
@@ -614,13 +620,15 @@ function renderPinned() {
 
 /* ---------- 틀 ---------- */
 // 창 크기 3단계: 전체 → 간략화(레벨별 배치도 + 챔피언 아이템) → 최소화(바만)
-const MODE_W = { compact: 520, bar: 160 }; // 최소화는 큰 물방울 하나 (지름 84 + 여백)
+let fullW = Math.max(480, Math.min(700, Number(localStorage.getItem('fullW')) || 620)); // 전체 화면일 때의 창 폭 (마지막으로 쓰던 값)
+const MODE_W = { get compact() { return fullW; }, get bar() { return fullW; } }; // 최소화는 큰 물방울 하나 (지름 84 + 여백)
 const orbOpenW = () => 132 + (pinnedComp() ? 2 : 1) * 96 + 20; // 열렸을 때: 버튼 수만큼 넓어진다
+let COMPACT_PAD = 6; // 간략화에서 내용 아래에 두는 여백
 function modeHeight() {
   const base = $('bar').offsetHeight + 72 + 8; // 72 = 유리판 바깥 그림자 여백 위아래
-  if (S.mode === 'bar') return 160;
+  if (S.mode === 'bar') return 84 + 72; // 최소화: 덱 칸 하나와 버튼 둘이 위아래 같은 여백(각 11~12)으로 들어가는 높이 + 유리판 바깥 여백
   const inner = $('compact-inner');
-  return base + $('pinned').offsetHeight + (inner ? inner.offsetHeight + 12 : 0);
+  return base + $('pinned').offsetHeight + (inner ? inner.offsetHeight + COMPACT_PAD : 0);
 }
 function fit() { if (S.mode !== 'full') window.api.setMini(true, modeHeight(), MODE_W[S.mode]); }
 function renderCompact() {
@@ -632,11 +640,12 @@ function renderCompact() {
 function setMode(mode) {
   if (mode === 'compact' && !pinnedComp()) mode = 'bar'; // 사용 중인 덱이 없으면 간략화할 내용이 없다
   const was = S.mode;
+  if (was === 'full' && mode !== 'full' && window.innerWidth >= 460) { fullW = Math.min(700, window.innerWidth); localStorage.setItem('fullW', String(fullW)); } // 전체 화면을 떠날 때 그 폭을 기억한다
   if (mode !== was && (mode === 'compact' || was === 'compact') && S.open !== S.pinned) { S.boardLevel = 'main'; S.selUnit = null; }
   S.mode = mode;
   document.body.classList.toggle('mini', mode !== 'full');
   document.body.classList.toggle('mode-compact', mode === 'compact');
-  document.body.classList.toggle('mode-bar', mode === 'bar');
+  document.body.classList.toggle('mode-strip', mode === 'bar'); // 최소화: 창이 윗줄 한 줄로 말려 올라간다 (윗줄은 전체 화면 때와 똑같은 자리 · 모양)
   if (mode === 'full') { window.api.setMini(false); mount(); $('view').scrollTop = 0; focusSearch(); return; }
   window.api.setMini(true, modeHeight(), MODE_W[mode]); // 폭부터 맞춘 뒤, 그 폭에서 다시 높이를 잰다
   mount();
@@ -678,12 +687,23 @@ function heroHtml(c, kind) {
 }
 // 전원이 켜지는 시퀀스: 큰 글자가 들어오고 카운터가 올라간 뒤 화면이 열린다
 let bootTimer = 0;
-function bootFx() {
+function bootRelease() { document.body.classList.remove('mx-boot', 'mx-hold'); const el = $('boot'); if (el) el.innerHTML = ''; }
+function bootFx(hold) {
   if (!isMetal() || S.mode !== 'full') return;
   const el = $('boot'); if (!el) return;
   const info = D ? `${esc(String(D.set || '').replace(/^TFTSet/i, 'SET '))} / PATCH ${esc(D.patch)} / ${S.queue === 1160 ? 'DOUBLE UP' : 'RANKED'} / ${D.comps.filter((x) => x.pick >= MIN_PICK).length} COMPS` : 'LOADING';
-  el.innerHTML = `<div class="bt-wide"><span>TFT</span><span>OVERLAY</span></div><div class="bt-row"><i class="bt-bar" style="${barcode('4310059271')}"></i><b class="bt-num">000</b></div><i class="bt-haz"></i><p class="bt-log">${info}</p><i class="bt-line"></i>`;
-  document.body.classList.remove('mx-boot'); void document.body.offsetWidth; document.body.classList.add('mx-boot');
+  const BOOT_HTML = (t) => `<div class="bt-wide"><span>TFT</span><span>OVERLAY</span></div><div class="bt-row"><i class="bt-bar" style="${barcode('4310059271')}"></i><b class="bt-num">000</b></div><i class="bt-haz"></i><p class="bt-log">${t}</p><i class="bt-line"></i>`;
+  if (hold) { // 켜자마자: 데이터를 받는 동안 로딩 화면을 덮어 둔다 (사라지는 움직임은 멈춰 둔다)
+    el.innerHTML = BOOT_HTML('LOADING'); document.body.classList.add('mx-boot', 'mx-hold');
+    clearTimeout(bootTimer); bootTimer = setTimeout(bootRelease, 20000); return;
+  }
+  if (document.body.classList.contains('mx-hold') && el.querySelector('.bt-log')) {
+    // 덮어 둔 로딩 화면을 그대로 이어서 쓴다: 다시 그리지 않고 글자만 바꾼 뒤 사라지게 한다 (깜빡임 없음)
+    el.querySelector('.bt-log').innerHTML = info; document.body.classList.remove('mx-hold');
+  } else {
+    el.innerHTML = BOOT_HTML(info);
+    document.body.classList.remove('mx-boot', 'mx-hold'); void document.body.offsetWidth; document.body.classList.add('mx-boot');
+  }
   const num = el.querySelector('.bt-num'); const t0 = performance.now();
   const step = () => { const k = Math.min(1, (performance.now() - t0) / 760); if (num.isConnected) num.textContent = String(Math.round(k * k * 100)).padStart(3, '0'); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
@@ -816,13 +836,22 @@ const ORB_ICON = {
 };
 function renderOrb() {
   const host = $('orb'); if (!host) return;
-  if (S.mode !== 'bar') { if (host.dataset.h) window.api.orbWatch(false); host.innerHTML = ''; host.dataset.h = ''; document.body.classList.remove('orb-open', 'orb-wide'); delete document.body.dataset.orb; orbFx.open = false; orbFx.s = []; orbFx.v = []; if (window.__glass) window.__glass.setBlobs(null); return; }
+  if (true) { /* 예전 최소화 카드는 쓰지 않는다: 항상 비운다 */ if (host.dataset.h) window.api.orbWatch(false); host.innerHTML = ''; host.dataset.h = ''; document.body.classList.remove('orb-open', 'orb-wide', 'orb-near'); delete document.body.dataset.orb; orbFx.open = false; orbFx.s = []; orbFx.v = []; if (window.__glass) window.__glass.setBlobs(null); { const cv = document.getElementById('orbdots'); if (cv) cv.remove(); } return; }
   const c = pinnedComp();
-  const face = c ? '<img src="' + CDN + 'champions/' + esc(unitInfo(carryOf(c)).k) + '.png" alt="">' : ORB_ICON.logo;
+  // 최소화 카드: 덱 일러스트가 카드 전체에 깔리고, 왼쪽 아래에 덱 이름을 금속에 새긴 것처럼 넣는다
+  const CARD = 'M50 1H175Q187 1 187 13V92Q187 104 175 104H137L126 115H13Q1 115 1 103V49Q1 43 5 39L40 5Q44 1 50 1Z'; // 왼쪽 위는 비스듬히 깎이고, 오른쪽 아래는 한 단 올라간 모양
+  const face = '<span class="mc">' + (c ? '<img src="' + SPLASH_SM + esc(unitInfo(carryOf(c)).k) + '.png" alt="" draggable="false">' : '') +
+    '<i class="mc-metal"></i>' +
+    '<svg class="mc-rim" viewBox="0 0 188 116"><defs><linearGradient id="mcg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".38" stop-color="#fff" stop-opacity=".5"/><stop offset=".7" stop-color="#fff" stop-opacity=".12"/><stop offset="1" stop-color="#fff" stop-opacity=".4"/></linearGradient></defs><path d="' + CARD + '" fill="none" stroke="url(#mcg)" stroke-width="1.3"/></svg></span>' +
+    '<svg class="mc-rb" viewBox="0 0 188 116"><defs><linearGradient id="mcrb" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="240" y2="90" spreadMethod="repeat">' +
+    ['#ffa3ba', '#ffd0a6', '#fff3b8', '#b6ffd3', '#b0eaff', '#cbc2ff', '#ffb8ea', '#ffa3ba'].map((col, i) => '<stop offset="' + (i / 7).toFixed(3) + '" stop-color="' + col + '"/>').join('') +
+    '<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="240 90" dur="1.8s" repeatCount="indefinite"/></linearGradient></defs>' +
+    '<path class="rb-glow" d="' + CARD + '" fill="none" stroke="url(#mcrb)" stroke-width="7"/><path class="rb-line" d="' + CARD + '" fill="none" stroke="url(#mcrb)" stroke-width="1.8"/></svg>';
   // 끈적하게 붙었다 떨어지는 물방울 층(.goo) 위에, 가만히 있는 초상과 버튼을 얹는다. 아이콘만으로는 헷갈리니 글자를 같이 둔다
   const opts = (c ? [['compact', ORB_ICON.compact, '간략화', '간략화 · 배치도와 아이템만 보기']] : []).concat([['full', ORB_ICON.full, '펼치기', '펼치기 · 전체 화면으로']]);
+  // 카드 뒤에 꽂힌 판 두 장(간략화 · 펼치기): 마우스를 대면 높이를 달리해 올라오고, 그중 한 장을 골라 누른다
   const html = '<div class="orb-cell">' +
-    opts.map((o, i) => '<button class="orb-opt" style="--k:' + (i + 1) + '" data-act="mode" data-id="' + o[0] + '" title="' + o[3] + '" aria-label="' + o[2] + '">' + o[1] + '</button>').join('') +
+    opts.map((o, i) => '<button class="orb-opt orb-sheet" style="--k:' + (i + 1) + '" data-act="mode" data-id="' + o[0] + '" title="' + o[3] + '" aria-label="' + o[2] + '"><em class="sh-name">' + o[2] + '</em>' + o[1] + '<svg class="mc-rb sh-rb"><rect class="rb-glow" x="0" y="0" width="100%" height="100%" rx="9" fill="none" stroke="url(#mcrb)" stroke-width="7"/><rect class="rb-line" x="0" y="0" width="100%" height="100%" rx="9" fill="none" stroke="url(#mcrb)" stroke-width="1.8"/></svg></button>').join('') +
     '<button class="orb-main" title="' + (c ? esc(c.name) : '롤토체스 오버레이') + '">' + face + '</button></div>';
   if (!host.dataset.h) window.api.orbWatch(true);
   if (host.dataset.h !== html) { host.dataset.h = html; host.innerHTML = html; }
@@ -830,83 +859,27 @@ function renderOrb() {
 }
 // 물방울 움직임: 스프링으로 계산한 위치를 유리 효과(붙었다 떨어지는 원들)와 버튼에 똑같이 넘긴다
 const orbFx = { open: false, dir: [-1, 0], s: [], v: [], mag: [], magM: 1, mx: null, my: null, raf: 0, t0: 0, last: 0, drawn: 0, hover: -1 };
-const ORB_R = 56; const OPT_R = 38; const CAP_R = 50; const ORB_STEP = 84; const ORB_FIRST = ORB_R + 8 + OPT_R; // 큰 방울 · 버튼 방울 반지름과 간격
+const ORB_R = 64; const OPT_R = 38; const CAP_R = 50; const ORB_STEP = 84; // 큰 방울 · 버튼 방울 반지름과 간격
 const ORB_VEC = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
-function orbLoop(now) {
-  orbFx.raf = 0;
-  const cell = S.mode === 'bar' ? document.querySelector('#orb .orb-cell') : null;
-  if (!cell || !window.__glass) { if (window.__glass) window.__glass.setBlobs(null); return; }
-  orbFx.raf = requestAnimationFrame(orbLoop);
-  const dt = Math.min(0.034, (now - (orbFx.last || now)) / 1000); orbFx.last = now;
-  const r = cell.getBoundingClientRect(); const cx = r.left + ORB_R; const cy = r.top + ORB_R;
-  const opts = [...cell.querySelectorAll('.orb-opt')]; const n = opts.length;
-  const [dx, dy] = orbFx.dir; const t = now / 1000;
-  // 물방울 하나가 열리는 쪽으로 늘어난다: 늘어난 정도(0~1)를 스프링 하나로 움직인다
-  const target = orbFx.open ? 1 : 0;
-  let sv = orbFx.s[0] || 0; let vv = orbFx.v[0] || 0;
-  for (let j = 0; j < 3; j++) { const acc = -130 * (sv - target) - 17 * vv; vv += acc * dt / 3; sv += vv * dt / 3; }
-  let moving = true;
-  if (Math.abs(sv - target) < 0.001 && Math.abs(vv) < 0.01) { sv = target; vv = 0; moving = false; }
-  orbFx.s[0] = sv; orbFx.v[0] = vv;
-  // 닫힌 채 가만히 있을 때는 초당 15번만 돈다 (일렁임만 그리면 되므로)
-  if (!moving && !orbFx.busy && !orbFx.open && orbFx.mx == null && now - orbFx.drawn < 95) {
-    // 매 프레임 깨어나지 않고 0.1초 뒤에 다시 본다
-    cancelAnimationFrame(orbFx.raf); orbFx.raf = -1;
-    setTimeout(() => { if (orbFx.raf === -1) { orbFx.raf = 0; orbStart(); } }, 100);
-    return;
-  }
-  const tip = (ORB_FIRST + (n - 1) * ORB_STEP) * Math.max(0, sv); // 늘어난 끝(마지막 버튼 자리)까지의 거리
-  const bulges = [];
-  opts.forEach((el, i) => {
-    const at = ORB_FIRST + i * ORB_STEP;                 // 이 버튼이 놓일 자리
-    const vis = Math.max(0, Math.min(1, (tip - at + 46) / 40)); // 몸통이 여기까지 닿으면 나타난다
-    const pos = Math.min(at, tip + 8);
-    // 맥의 독처럼: 마우스에 가까운 버튼일수록 커지고, 그 자리의 유리도 같이 부풀며, 빛이 살짝 돈다
-    const bx = cx + dx * pos; const by = cy + dy * pos;
-    const want = orbFx.mx == null || vis < 0.9 ? 1 : 1 + 0.22 * Math.exp(-Math.pow(Math.hypot(orbFx.mx - bx, orbFx.my - by) / 58, 2));
-    const mag = (orbFx.mag[i] || 1) + (want - (orbFx.mag[i] || 1)) * Math.min(1, dt * 14);
-    if (Math.abs(mag - want) > 0.002) moving = true;
-    orbFx.mag[i] = mag;
-    if (mag > 1.02 && vis > 0.5) bulges.push([bx, by, CAP_R * (1 + (mag - 1) * 0.8), 22]);
-    el.style.setProperty('--m', (mag - 1).toFixed(3));
-    el.style.transform = 'translate(' + (dx * pos).toFixed(1) + 'px,' + (dy * pos).toFixed(1) + 'px) scale(' + ((0.7 + 0.3 * vis) * mag).toFixed(3) + ')';
-    el.style.opacity = String(vis);
-    el.style.pointerEvents = vis > 0.7 ? 'auto' : 'none';
-  });
-  orbFx.busy = moving;
-  if (!moving && now - orbFx.drawn < 33) return; // 가만히 있을 때는 초당 30번쯤만 그린다
-  orbFx.drawn = now;
-  // 큰 물방울도 마우스가 가까우면 살짝 커진다
-  const wantM = orbFx.mx == null ? 1 : 1 + 0.1 * Math.exp(-Math.pow(Math.hypot(orbFx.mx - cx, orbFx.my - cy) / 80, 2));
-  orbFx.magM = (orbFx.magM || 1) + (wantM - (orbFx.magM || 1)) * Math.min(1, dt * 14);
-  const mainEl = cell.querySelector('.orb-main'); if (mainEl && !document.body.classList.contains('orb-drag')) mainEl.style.transform = 'scale(' + orbFx.magM.toFixed(3) + ')';
-  const blobs = [[cx, cy, (ORB_R + 1 * Math.sin(t * 1.5)) * orbFx.magM, 14], [cx + 19 * (1 - Math.min(1, Math.max(0, sv))) * Math.cos(t * 0.85), cy + 19 * (1 - Math.min(1, Math.max(0, sv))) * Math.sin(t * 1.2), 41, 14]].concat(bulges.slice(0, 2));
-  // 늘어나는 동안은 끝이 조금 가늘고, 다 늘어나면 도톰해진다
-  const cap = tip > 1 ? [cx, cy, cx + dx * tip, cy + dy * tip, CAP_R - 6 * Math.min(1, Math.abs(vv) / 5)] : null;
-  window.__glass.setBlobs(blobs, cap);
-}
+function orbLoop() { orbFx.raf = 0; } // (예전 물방울 움직임 계산. 지금은 카드와 판의 움직임을 CSS가 맡는다)
+
 function orbStart() { if (!orbFx.raf) { orbFx.last = 0; orbFx.raf = requestAnimationFrame(orbLoop); } }
 (() => {
   const host = $('orb'); let shrinkT = 0; let seq = 0;
   // 마우스가 물방울 가까이 오면 열리고, 멀어지면 닫힌다 (창 밖의 마우스 위치는 main이 알려 준다)
-  const orbNearFn = async (near) => {
+  const orbNearFn = (near) => {
+    // 창 크기와 위치는 그대로 둔다. 판이 올라올 자리는 창 안에 처음부터 잡혀 있어서, 어디에 두어도 잘리거나 창이 움직이지 않는다
     if (S.mode !== 'bar' || document.body.classList.contains('orb-drag')) return;
     clearTimeout(shrinkT);
-    if (near) {
-      if (document.body.dataset.orb) { if (!orbFx.open) { orbFx.open = true; orbFx.t0 = performance.now(); } return; }
-      const my = ++seq;
-      const n = host.querySelectorAll('.orb-opt').length;
-      const dir = await window.api.orbOpen(n * ORB_STEP + 16); // 창을 먼저 늘리고(공간이 넓은 쪽), 그다음 물방울이 떨어져 나온다
-      if (my !== seq || !dir || S.mode !== 'bar') return;
-      document.body.dataset.orb = dir; orbFx.dir = ORB_VEC[dir] || ORB_VEC.left; orbFx.mx = null; // 창이 늘어나며 좌표가 밀리므로, 다음 마우스 움직임 때 다시 잰다
-      requestAnimationFrame(() => { orbFx.open = true; orbFx.t0 = performance.now(); orbStart(); });
-    } else {
-      seq++; orbFx.hover = -1;
-      orbFx.open = false; orbFx.t0 = performance.now();
-      shrinkT = setTimeout(() => { delete document.body.dataset.orb; window.api.orbClose(); }, 760);
-    }
+    // 마우스를 대기만 하면 카드가 커질 뿐 열리지 않는다. 카드를 눌러야 판이 펼쳐지고, 마우스가 멀어지면 다시 접힌다
+    if (near) document.body.classList.add('orb-near');
+    else shrinkT = setTimeout(() => { orbFx.open = false; document.body.classList.remove('orb-near', 'orb-open'); }, 40);
   };
   window.api.onOrbNear(orbNearFn);
+  // 판이 펼쳐질 방향 (화면 가장자리에서는 반대쪽으로): main이 카드 위치를 보고 알려 준다
+  window.api.onOrbSide((sd) => { document.body.dataset.orbv = sd && sd.v === 'down' ? 'down' : 'up'; document.body.dataset.orbh = sd && sd.h === 'right' ? 'right' : 'left'; });
+  // 판이 펼쳐져 있는지를 main에 알린다 (펼쳐져 있는 동안은 판 위에 마우스가 있어도 '가까이 있음'으로 쳐야 한다)
+  new MutationObserver(() => window.api.orbState(document.body.classList.contains('orb-open'))).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   host.addEventListener('mousemove', (e) => { orbFx.mx = e.clientX; orbFx.my = e.clientY; }, { passive: true });
   host.addEventListener('mouseleave', () => { orbFx.mx = null; orbFx.my = null; });
   host.addEventListener('mouseover', (e) => { const el = e.target.closest ? e.target.closest('.orb-opt') : null; orbFx.hover = el ? [...host.querySelectorAll('.orb-opt')].indexOf(el) : -1; });
@@ -923,7 +896,7 @@ function orbStart() { if (!orbFx.raf) { orbFx.last = 0; orbFx.raf = requestAnima
     if (Math.hypot(e.screenX - press.x, e.screenY - press.y) > 9) {
       press.moved = true; document.body.classList.add('orb-drag');
       // 끄는 동안은 접어 둔다. 놓은 자리에서 방향을 새로 정해 다시 열린다
-      seq++; clearTimeout(shrinkT); orbFx.open = false; orbFx.s = [0]; orbFx.v = [0]; delete document.body.dataset.orb;
+      seq++; clearTimeout(shrinkT); orbFx.open = false; document.body.classList.remove('orb-open', 'orb-near');
       window.api.orbDrag(true);
     }
   });
@@ -931,7 +904,7 @@ function orbStart() { if (!orbFx.raf) { orbFx.last = 0; orbFx.raf = requestAnima
     if (!press) return;
     const p = press; press = null;
     if (p.moved) { window.api.orbDrag(false); document.body.classList.remove('orb-drag'); host.dataset.skip = '1'; setTimeout(() => { delete host.dataset.skip; }, 80); }
-    else if (e && e.type === 'pointerup') orbNearFn(true); // 초상을 그냥 누르면 열리기만 한다
+    else if (e && e.type === 'pointerup') { orbFx.open = !document.body.classList.contains('orb-open'); document.body.classList.add('orb-near'); document.body.classList.toggle('orb-open', orbFx.open); } // 카드를 누르면 판이 펼쳐진다 (한 번 더 누르면 접힌다)
   };
   host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end);
   // 끌다가 놓는 신호를 놓쳐도(창이 움직이며 잡은 게 풀림) 끌기가 계속 붙어 있지 않게
@@ -942,15 +915,79 @@ function orbStart() { if (!orbFx.raf) { orbFx.last = 0; orbFx.raf = requestAnima
 // 이 창을 쓰고 있을 때만 창 버튼에 색이 들어온다
 window.addEventListener('blur', () => document.body.classList.add('inactive'));
 window.addEventListener('focus', () => document.body.classList.remove('inactive'));
+
+/* ---------- 게임 가이드: 리롤 확률(기물 수) · 보상/확률 · 골드/경험치 · 피해량 공식 ---------- */
+S.guide = null; S.guideReward = 0;
+const GUIDES = [
+  // 기물 수 · 리롤 확률: 받침 위에 떠 있는 구슬
+  { id: 'reroll', name: '기물 수 · 리롤 확률', icon: '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.2"/><path d="M9.2 11.6c2.6-.4 4.6-2.4 5.4-5.2"/><ellipse cx="12" cy="18.6" rx="7" ry="2.4"/></svg>' },
+  // 보상/확률: 선물 상자
+  { id: 'rewards', name: '보상 · 확률', icon: '<svg viewBox="0 0 24 24"><path d="M4.5 10h15v9.5h-15zM3.5 6.5h17V10h-17zM12 6.5v13M12 6.5c-1.2-2.6-4.6-3-4.6-.9 0 1.2 2 .9 4.6.9zm0 0c1.2-2.6 4.6-3 4.6-.9 0 1.2-2 .9-4.6.9z"/></svg>' },
+  // 골드/경험치: 동전 더미
+  { id: 'gold', name: '골드 · 경험치', icon: '<svg viewBox="0 0 24 24"><ellipse cx="12" cy="7" rx="6.5" ry="2.8"/><path d="M5.5 7v5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8V7M5.5 12v5c0 1.5 2.9 2.8 6.5 2.8s6.5-1.3 6.5-2.8v-5"/></svg>' },
+  // 피해량 공식: 칼
+  { id: 'damage', name: '피해량 공식', icon: '<svg viewBox="0 0 24 24"><path d="M19.5 4.5l-9.6 9.6M19.5 4.5H15L7.2 12.3l2.5 2.5 9.8-7.8zM6.2 13.2l4.6 4.6M8.4 15.6l-3.9 3.9"/></svg>' },
+];
+const gTitle = (t, sub) => '<div class="g-head"><h1 class="g-title">' + t + '</h1>' + (sub ? '<p class="g-sub">' + sub + '</p>' : '') + '</div>';
+const gRows = (rows, heads) => '<div class="group gt">' + (heads ? '<div class="gt-row gt-head"><span>' + heads[0] + '</span><b>' + heads[1] + '</b></div>' : '') + rows.map((r) => '<div class="gt-row"><span>' + esc(String(r[0])) + '</span><b>' + esc(String(r[1])) + '</b></div>').join('') + '</div>';
+function guidePage(id) {
+  const G = window.GUIDE; if (!G) return '<div class="empty">가이드 자료를 불러오지 못했습니다.</div>';
+  const src = '<p class="g-src">세트 ' + esc(G.set) + ' 기준 · 자료: ' + esc(G.source) + '</p>';
+  if (id === 'reroll') {
+    const R = G.reroll;
+    // 유닛 수는 가장 잘 보이게: 코스트마다 큰 숫자 칸으로 따로 뺀다
+    const tiles = R.costs.map((c) => '<div class="g-pool c' + c.c + '"><i>' + c.c + '코스트</i><b>' + c.n + '</b><small>챔피언당</small></div>').join('') +
+      '<div class="g-pool c7"><i>' + R.extra.c + '코스트</i><b>' + R.extra.n + '</b><small>' + R.extra.kinds + '종</small></div>';
+    const head = '<div class="g-odds-row g-odds-head"><span>레벨</span>' + R.costs.map((c) => '<b class="c' + c.c + '">' + c.c + '</b>').join('') + '</div>';
+    const body = R.odds.map((o) => '<div class="g-odds-row"><span>' + o[0] + '</span>' + o.slice(1).map((v, i) => '<b class="c' + (i + 1) + (v ? '' : ' zero') + '">' + (v ? v + '<small>%</small>' : '–') + '</b>').join('') + '</div>').join('');
+    return gTitle('기물 수 · 리롤 확률', '코스트별로 챔피언 한 명이 몇 개씩 있는지와, 레벨별 상점 등장 확률입니다.') +
+      '<div class="sec-label">챔피언 한 명당 기물 수</div><div class="g-pools">' + tiles + '</div>' +
+      '<div class="sec-label">레벨별 상점 확률</div><div class="group g-odds">' + head + body + '</div>' +
+      '<p class="g-note">7코스트 챔피언은 ' + R.extra.kinds + '종이며 각 ' + R.extra.n + '개씩 있습니다. 상점 확률표에는 따로 칸이 없습니다.</p>' + src;
+  }
+  if (id === 'gold') {
+    const O = G.gold;
+    return gTitle('골드 · 경험치', '라운드 수입, 이자, 연승 · 연패 보너스와 레벨별 필요 경험치입니다.') +
+      '<div class="g-cols"><div><div class="sec-label">라운드 기본 수입</div>' + gRows(O.round, ['라운드', '골드']) + '</div>' +
+      '<div><div class="sec-label">이자</div>' + gRows(O.interest, ['보유 골드', '이자']) + '</div></div>' +
+      '<div class="g-cols"><div><div class="sec-label">연승 · 연패</div>' + gRows(O.streak, ['연속', '보너스']) + '</div>' +
+      '<div><div class="sec-label">승리 보너스</div>' + gRows(O.win, ['결과', '보너스']) +
+      '<div class="sec-label">레벨별 필요 경험치</div>' + gRows(O.xp.map((x) => ['레벨 ' + x[0], x[1]]), ['레벨', '경험치']) + '<p class="g-note">' + esc(O.xpNote) + '</p></div></div>' + src;
+  }
+  if (id === 'damage') {
+    const M = G.damage;
+    return gTitle('피해량 공식', '전투에서 졌을 때 받는 피해는 살아남은 적 유닛 수와 지금 스테이지로 정해집니다.') +
+      '<div class="group g-formula"><span>살아남은 유닛당 피해</span><i>+</i><span>스테이지 기본 피해</span><i>=</i><b>받는 피해</b></div>' +
+      '<div class="g-cols"><div><div class="sec-label">살아남은 유닛당 피해</div>' + gRows(M.unit.map((n) => ['유닛 ' + n + '개', n]), ['유닛', '피해']) + '</div>' +
+      '<div><div class="sec-label">스테이지 기본 피해</div>' + gRows(M.stage.map((x) => ['스테이지 ' + x[0], x[1]]), ['스테이지', '피해']) + '</div></div>' + src;
+  }
+  // 보상 · 확률: 항목을 골라 그 표를 본다
+  const list = G.rewards; const cur = list[Math.min(S.guideReward, list.length - 1)];
+  const kinds = [['trait', '특성 보상'], ['aug', '증강 보상'], ['etc', '기타 보상']];
+  const picker = kinds.map(([k, label]) => '<div class="g-pick"><em>' + label + '</em><div class="g-chips">' + list.map((r, i) => r.kind === k ? '<button class="g-chip' + (r === cur ? ' on' : '') + '" data-act="gpick" data-id="' + i + '">' + esc(r.n) + '</button>' : '').join('') + '</div></div>').join('');
+  const table = '<div class="group g-rw">' + '<div class="g-rw-row g-rw-head"><span>' + esc(cur.th[0] || '조건') + '</span><b>' + esc(cur.th[1] || '보상') + '</b></div>' +
+    cur.g.map((g) => '<div class="g-rw-row"><span>' + esc(g.k) + '</span><b>' + g.v.map((v) => '<i>' + esc(v) + '</i>').join('') + '</b></div>').join('') + '</div>';
+  return gTitle('보상 · 확률', '특성과 증강이 주는 보상표입니다. 한 칸에 여러 줄이 있으면 그중 하나가 나옵니다.') + picker +
+    '<div class="sec-label">' + esc(cur.n) + '</div>' + (cur.d ? '<p class="g-desc">' + esc(cur.d) + '</p>' : '') + table + src;
+}
 function renderNav() {
   const c = pinnedComp();
-  const back = S.mode === 'full' && S.tab === 'comps' && S.open;
+  const back = S.mode === 'full' && (S.guide || (S.tab === 'comps' && S.open));
   const qtag = `<span class="qtag" title="${QUEUE_NAME[S.queue]} 통계">${Q_ICON[S.queue]}</span>`;
-  $('nav').innerHTML = S.mode !== 'full'
+  const MODE_ICON = { bar: '<svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg>', compact: ORB_ICON.compact, full: ORB_ICON.full };
+  const mb = (mode, title, off) => '<button class="mb' + (S.mode === mode ? ' on' : '') + (off ? ' off' : '') + '"' + (off ? ' disabled' : ' data-act="mode" data-id="' + mode + '"') + ' title="' + title + '" aria-label="' + title + '">' + MODE_ICON[mode] + '</button>';
+  const seg = '<span class="modeseg">' + mb('full', '펼치기') + mb('compact', c ? '간략화' : '간략화 (덱을 사용 중일 때)', !c) + mb('bar', '최소화') +
+    '<i class="gsep"></i><span class="qv">' + queueSwitchHtml() + '</span>' + GUIDES.map((g) => '<button class="mb gb' + (S.guide === g.id && S.mode === 'full' ? ' act' : '') + '" data-act="guide" data-id="' + g.id + '" title="' + g.name + '" aria-label="' + g.name + '">' + g.icon + '</button>').join('') +
+    '<span class="rlabel">' + (D ? '<span class="rt-run"><span>' + tickerText() + '</span><span>' + tickerText() + '</span></span>' : '') + '</span><i class="sep"></i><button class="mb xb" data-act="orb-quit" title="닫기" aria-label="닫기">' + ORB_ICON.close + '</button></span>'; // 오른쪽 세로 칸: 위에서부터 닫기 · 펼치기 · 간략화 · 최소화 · 솔랭/더블업 전환
+  // 단계 버튼은 윗줄 왼쪽 끝, 닫기는 원래 자리인 오른쪽 끝: 게임 중에 단계 버튼을 누르다 실수로 닫지 않게 서로 반대쪽에 둔다
+  const closeBtn = '<button class="mb xb" data-act="orb-quit" title="닫기" aria-label="닫기">' + ORB_ICON.close + '</button>';
+  { let mr = $('moderail'); if (!mr) { mr = document.createElement('div'); mr.id = 'moderail'; $('shell').appendChild(mr); } if (mr.dataset.h !== seg) { mr.dataset.h = seg; mr.innerHTML = seg; } }
+  $('nav').innerHTML = (S.mode === 'bar'
+    ? '<span class="appname">' + qtag + '</span>' + (D ? '<span class="mx mx-head"><span class="mx-tick"><b>' + (S.queue === 1160 ? 'DOUBLE UP' : 'RANKED') + '</b>&nbsp;&nbsp;PATCH&nbsp;' + esc(D.patch) + '</span></span>' : '<span class="appname">롤토체스</span>')
+    : S.mode !== 'full'
     ? '<span class="appname">' + qtag + (c ? dot(c.tier) + '<b>' + esc(c.name) + '</b>' : '롤토체스') + '</span>'
     : (back ? '<button class="back" data-act="close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>덱</button>' : '') +
-      (isMetal() ? queueSwitchHtml() : '') + // 메탈: 솔랭/더블업 전환은 위쪽 바에 둔다 (왼쪽 줄을 없앴다)
-      (D ? '<span class="mx mx-head"><span class="mx-tick"><b>' + (S.queue === 1160 ? 'DOUBLE UP' : 'RANKED') + '</b>&nbsp;&nbsp;PATCH&nbsp;' + esc(D.patch) + '</span></span>' : '');
+      (D ? '<span class="mx mx-head"><span class="mx-tick"><b>' + (S.queue === 1160 ? 'DOUBLE UP' : 'RANKED') + '</b>&nbsp;&nbsp;PATCH&nbsp;' + esc(D.patch) + '</span></span>' : '') + (isMetal() ? '<span class="navq">' + queueSwitchHtml() + '</span>' : ''));
   // 맥 스타일 창 버튼: 초록은 간략화 ↔ 펼치기 (사용 중인 덱이 없으면 간략화할 게 없어 꺼 둔다)
   const zoom = document.querySelector('.lt-zoom');
   if (zoom) { zoom.classList.toggle('off', S.mode === 'full' && !c); zoom.title = S.mode === 'full' ? '간략화' : '펼치기'; }
@@ -976,9 +1013,11 @@ function mount() {
   }
   $('compact').innerHTML = '';
   if (!D) { view.innerHTML = `<div class="empty">${lastError ? '불러오기 실패<br>' + esc(lastError) : 'MetaTFT에서 받아오는 중…'}</div>`; return; }
+  const backRow = '<div class="pg-back"><button class="back" data-act="close"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>덱 목록</button></div>';
+  if (S.guide) { S.fx = null; view.innerHTML = `<div class="page guide" data-guide="${S.guide}">${backRow}${guidePage(S.guide)}</div>`; return; }
   const fx = S.fx ? ' fx-' + S.fx : ''; S.fx = null;
   const c = S.tab === 'comps' ? openComp() : null;
-  const html = S.tab === 'comps' ? (c ? deckDetailPage(c) : deckListPage()) : S.tab === 'augments' ? augPage() : itemPage();
+  const html = S.tab === 'comps' ? (c ? backRow + deckDetailPage(c) : deckListPage()) : S.tab === 'augments' ? augPage() : itemPage();
   view.innerHTML = `<div class="page${fx}">${html}</div>`;
   if (c && fx) decodeNums(view);
   if (S.tab === 'comps' && !c) bindDeckList();
@@ -1008,6 +1047,7 @@ function onData(p) {
   mount();
   $('view').scrollTop = y;
   if (!bootedOnce && D) { bootedOnce = true; bootFx(); }
+  else if (!D && lastError && document.body.classList.contains('mx-hold')) bootRelease(); // 받아오기 실패: 로딩 화면을 걷고 오류를 보여 준다
   if (active && $(active)) { const el = $(active); el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); }
 }
 
@@ -1033,10 +1073,12 @@ document.body.addEventListener('click', (e) => {
   if (act === 'jump') { jumpTier(id); return; }
   if (act === 'lt-zoom') { setMode(S.mode === 'full' ? 'compact' : 'full'); return; }
   if (act === 'orb-quit') { window.api.quit(); return; }
+  if (act === 'guide') { S.guide = S.mode === 'full' && S.guide === id ? null : id; if (S.mode !== 'full') setMode('full'); else mount(); $('view').scrollTop = 0; return; }
   if (act === 'queue-toggle') { switchQueue(S.queue === 1160 ? 1100 : 1160); return; }
   if (!D) return;
   if (act === 'open' || act === 'pin-open') openDeck(id);
-  else if (act === 'close') { S.open = null; S.fx = 'pop'; mount(); }
+  else if (act === 'close') { if (S.guide) { S.guide = null; mount(); $('view').scrollTop = 0; } else { S.open = null; S.fx = 'pop'; mount(); } }
+  else if (act === 'gpick') { S.guideReward = Number(id) || 0; const y = $('view').scrollTop; mount(); $('view').scrollTop = y; }
   else if (act === 'copy') { const c = openComp(); if (c) copyCode(c, shownUnits(c), el); }
   else if (act === 'copy-pin') { const c = pinnedComp(); if (c) { await0(window.api.copy(teamCode(c.units))); el.classList.add('done'); el.innerHTML = CHECK; setTimeout(() => { el.classList.remove('done'); el.innerHTML = COPY; }, 1800); } }
   else if (act === 'unit') selectUnit(id);
@@ -1065,6 +1107,7 @@ window.api.onExpand(() => setMode('full'));
 window.api.onData(onData);
 window.api.onFocusSearch(focusSearch);
 mount();
+if (!D) bootFx(true); // 처음 켤 때: 데이터가 올 때까지 로딩 화면으로 덮어 둔다
 // 처음 켤 때: 마지막으로 보던 모드(솔랭/더블업)의 데이터를 요청한다
 window.api.setQueue(S.queue).then((p) => { if (p && (p.data || p.error)) onData(p); });
 
@@ -1173,7 +1216,7 @@ window.api.setQueue(S.queue).then((p) => { if (p && (p.data || p.error)) onData(
       const t = document.elementFromPoint(mx, my);
       const el = t && t.closest ? t.closest('.cell.tap.deck, .mx-hero2.top') : null;
       if (el && view.contains(el)) { setHot(el); show(el); }
-    }, 140);
+    }, 300); // 스크롤이 멈추고 이만큼 지나야 마우스 밑의 덱이 선택된다 (너무 바로 뜨면 정신없다)
   }, { passive: true });
 })();
 
@@ -1189,6 +1232,7 @@ document.addEventListener('keydown', (e) => { if (e.target && e.target.id === 'd
 
 /* ---------- 위쪽 잘라내기 (메탈): 사용 중인 덱이 있으면, 창 버튼 · 모드 전환 · 덱 칸만 남기고 그 높이까지 창 바탕을 잘라낸다 ---------- */
 function syncCut() {
+  if (!$('topgrip')) { const g = document.createElement('i'); g.id = 'topgrip'; $('shell').appendChild(g); } // 판 맨 위의 잡는 띠 (펼치기 상태)
   // 목록은 창 맨 위까지 깔리고, 위쪽 바와 사용 중인 덱 칸은 그 위에 떠 있다. 목록이 처음에 가려지지 않게 그 높이만큼만 띄운다
   const pin = $('pinned'); const shell = $('shell'); const bar = $('bar');
   const on = isMetal() && S.mode === 'full';
@@ -1198,9 +1242,51 @@ function syncCut() {
   document.body.classList.remove('cut');
   if (!on) return;
   // 위쪽 바는 그대로 막혀 있고, 그 아래 덱 칸이 차지하는 높이만 잰다
-  const barB = bar.getBoundingClientRect().bottom;
+  const barB = bar.offsetParent ? bar.getBoundingClientRect().bottom : shell.getBoundingClientRect().top;
   const h = pin && pin.firstElementChild ? Math.max(0, pin.getBoundingClientRect().bottom - barB) : 0;
   document.body.style.setProperty('--cut-in', Math.round(h) + 'px');
 }
 window.addEventListener('resize', () => requestAnimationFrame(syncCut));
 new ResizeObserver(() => syncCut()).observe($('pinned'));
+
+// 오른쪽 세로 칸(버튼들이 있는 여백) 위에서 휠을 굴려도 목록이 스크롤되게 한다
+$('shell').addEventListener('wheel', (e) => {
+  if (S.mode !== 'full') return;
+  const r = $('shell').getBoundingClientRect();
+  const onRail = (e.target.closest && e.target.closest('#moderail')) || (e.target === $('shell') && e.clientX > r.right - 48);
+  if (onRail) $('view').scrollTop += e.deltaY;
+}, { passive: true });
+
+
+// 창 옮기기: 누를 수 없는 빈 곳(판의 여백, 오른쪽 칸, 사용 중인 덱 칸, 티어 머리글, 목록 사이 틈) 어디든 잡고 끌면 창이 따라온다.
+// 눌렀다 바로 떼면 원래 누르던 동작 그대로다(덱이 없을 때의 안내 칸은 눌러서 펼치기). 조금(5픽셀) 움직여야 옮기기가 시작된다
+(() => {
+  let press = null; let on = false; let moved = false;
+  const HIT = 'input, textarea, select, a, label, [contenteditable], .tap, .hex, .qswitch, .seg, .g-chip, button:not(.pin.none), [data-act]:not(.pin.none)';
+  const canGrab = (t, e) => {
+    if (!t || !t.closest || !t.closest('#shell')) return false;
+    if (t.closest(HIT)) return false;
+    const view = $('view');
+    if (t === view && e.offsetX > view.clientWidth) return false; // 목록 오른쪽의 스크롤 막대
+    return true;
+  };
+  const stop = () => {
+    if (on) { on = false; document.body.classList.remove('win-drag'); window.api.winDrag(false); }
+    press = null;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || !canGrab(e.target, e)) return;
+    press = { x: e.clientX, y: e.clientY, id: e.pointerId, el: e.target }; moved = false;
+  }, true);
+  document.addEventListener('pointermove', (e) => {
+    if (!press || on) return;
+    if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+    on = true; moved = true; document.body.classList.add('win-drag'); window.api.winDrag(true);
+    try { press.el.setPointerCapture(press.id); } catch (_) {}
+    const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges();
+  });
+  // 끌고 난 직후의 클릭은 누른 것으로 치지 않는다 (안내 칸을 끌다 놓았는데 펼쳐지지 않게)
+  document.addEventListener('click', (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  document.addEventListener('pointerup', stop); document.addEventListener('pointercancel', stop);
+  document.addEventListener('lostpointercapture', stop, true); window.addEventListener('blur', stop);
+})();

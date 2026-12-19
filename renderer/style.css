@@ -863,3 +863,482 @@ html body .cell-sub.rar.r-prismatic { color: transparent !important; opacity: 1;
 
 /* 배치판: 육각 칸 묶음을 판 가운데에 놓는다 (전에는 왼쪽에 붙어 오른쪽이 더 비었다) */
 .board { display: grid; justify-content: center; }
+
+/* 배치에서 고른 챔피언 칸: 이름 오른쪽 끝의 핵심 아이템 */
+#unit-items .icons.core { margin-left: auto; gap: 6px; align-items: center; }
+
+/* ---------- 최소화: 점들이 모여 꿀렁이는 공 ---------- */
+#orbdots { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+html body.mode-bar #glass { display: none !important; }            /* 유리 물방울은 더 이상 그리지 않는다 */
+body.mode-bar #orb { z-index: 2; }
+body.mode-bar .orb-main, body.mode-bar .orb-main .blob { background: none !important; box-shadow: none !important; }
+body.mode-bar .orb-main .blob::after { content: none !important; }
+/* 펼쳤을 때의 버튼: 유리 몸통이 없어졌으므로 버튼 스스로 어두운 판을 가진다 */
+body.mode-bar .orb-opt { background: #121418 !important; box-shadow: 0 0 0 1px rgba(255,255,255,.28), 0 4px 12px rgba(0,0,0,.55) !important; }
+body.mode-bar .orb-opt:hover { background: #20242b !important; box-shadow: 0 0 0 1.5px #fff, 0 4px 12px rgba(0,0,0,.55) !important; }
+/* 더 큰 공 (창 232, 공 지름 약 156) */
+#orb .orb-cell { width: 184px; height: 184px; }
+#orb .orb-main { left: 4px; top: 4px; width: 176px; height: 176px; }
+
+/* ---------- 최소화 (최종): 불투명한 사각 캐릭터 초상화 아이콘 ---------- */
+#orbdots { display: none !important; }
+#orb .orb-cell { width: 128px !important; height: 128px !important; }
+#orb .orb-main { left: 0 !important; top: 0 !important; width: 128px !important; height: 128px !important; padding: 0; border: 0; border-radius: 0 !important; overflow: hidden; display: block;
+  background: #0b0c10 !important; box-shadow: 0 0 0 2px #fff, 0 10px 22px rgba(0,0,0,.6) !important; cursor: grab; }
+#orb .orb-main img { position: static !important; inset: auto !important; display: block; width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover; box-shadow: none !important; transform: scale(1.34) !important; transition: none !important; pointer-events: none; }
+#orb .orb-main svg { display: block; width: 64px !important; height: 64px !important; margin: 32px; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; stroke: #fff; fill: none; stroke-width: 1.5; }
+body.orb-drag #orb .orb-main { cursor: grabbing; }
+
+/* ---------- 최소화 (카드): 덱 일러스트가 깔린 금속 카드. 왼쪽 위가 깎이고 오른쪽 아래가 한 단 올라간 모양 ---------- */
+#orb .orb-cell { width: 188px !important; height: 116px !important; }
+#orb .orb-main { left: 0 !important; top: 0 !important; width: 188px !important; height: 116px !important; padding: 0; border: 0; border-radius: 0 !important; overflow: visible; display: block;
+  background: none !important; box-shadow: none !important; cursor: grab; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+#orb .orb-main .mc { position: absolute; inset: 0; display: block; overflow: hidden; background: #17191d;
+  clip-path: path('M50 1H175Q187 1 187 13V92Q187 104 175 104H137L126 115H13Q1 115 1 103V49Q1 43 5 39L40 5Q44 1 50 1Z'); }
+#orb .orb-main .mc img { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; border-radius: 0 !important; object-fit: cover; object-position: 50% 24%; box-shadow: none !important;
+  transform: none !important; transition: none !important; pointer-events: none; filter: saturate(.92) contrast(1.04) brightness(.9); }
+/* 금속 음영: 왼쪽 위에서 빛을 받고 오른쪽 아래로 갈수록 어두워진다. 고운 입자로 매트한 질감을 낸다 */
+#orb .orb-main .mc-metal { position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(255,255,255,.26), rgba(255,255,255,0) 52%),
+    linear-gradient(150deg, rgba(255,255,255,.07) 0%, rgba(20,22,26,.2) 42%, rgba(6,7,9,.66) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"); }
+/* 새긴 글자: 판을 눌러 판 것처럼 글자는 어둡고, 아래쪽 모서리에만 가는 빛이 맺힌다 (따로 붙인 딱지가 아니다) */
+#orb .orb-main .mc-tier, #orb .orb-main .mc-name { position: absolute; margin: 0; color: rgba(8,9,12,.5); text-shadow: 0 1px 0 rgba(255,255,255,.3), 0 -1px 0 rgba(0,0,0,.45); pointer-events: none; white-space: nowrap; }
+#orb .orb-main .mc-tier { right: 16px; top: 8px; font: 400 34px/1 "Black Ops One", var(--f-wide, sans-serif), sans-serif; letter-spacing: 0; }
+#orb .orb-main .mc-name { left: 14px; bottom: 11px; max-width: 108px; overflow: hidden; text-overflow: ellipsis; font: 800 17px/1.1 "Pretendard", "Malgun Gothic", sans-serif; letter-spacing: -.02em; }
+#orb .orb-main .mc-rim { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0 !important; padding: 0 !important; display: block; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 2px rgba(255,255,255,.35)); }
+/* 카드 다듬기: 테두리 선이 보이게, 뿌연 막은 걷어 내고, 새긴 글자는 더 또렷하게 */
+#orb .orb-main .mc-rim { width: 100% !important; height: 100% !important; margin: 0 !important; stroke-width: 1.3 !important; }
+#orb .orb-main .mc-metal { background:
+    radial-gradient(110% 80% at 10% 0%, rgba(255,255,255,.2), rgba(255,255,255,0) 50%),
+    linear-gradient(150deg, rgba(255,255,255,.04) 0%, rgba(14,15,18,.12) 45%, rgba(6,7,9,.5) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E") !important; }
+#orb .orb-main .mc img { filter: saturate(1) contrast(1.05) brightness(.96) !important; opacity: 1 !important; }
+#orb .orb-main, #orb .orb-main .mc { opacity: 1 !important; }
+#orb .orb-main .mc-tier, #orb .orb-main .mc-name { color: rgba(6,7,10,.62); text-shadow: 0 1.2px 0 rgba(255,255,255,.38), 0 -1px 1px rgba(0,0,0,.55); }
+#orb .orb-main .mc-name { font-family: var(--f-body, "Pretendard"), "Malgun Gothic", sans-serif; font-weight: 800; }
+/* 카드: 뿌연 막의 원인이던 넓은 흰 빛을 줄이고, 색이 죽지 않게 빛은 덧입히는 방식으로 얹는다 */
+#orb .orb-main .mc-metal { mix-blend-mode: normal; background:
+    linear-gradient(150deg, rgba(255,255,255,.13) 0%, rgba(255,255,255,0) 26%, rgba(6,7,9,.1) 55%, rgba(4,5,7,.5) 100%) !important; }
+#orb .orb-main .mc img { filter: saturate(1.15) contrast(1.08) brightness(1) !important; }
+#orb .orb-main .mc-tier, #orb .orb-main .mc-name { color: rgba(4,5,8,.72); text-shadow: 0 1px 0 rgba(255,255,255,.42), 0 -1px 0 rgba(0,0,0,.6); }
+/* 예전 물방울용 규칙이 그림을 동그랗게 흐려 지우고 있었다 (테두리가 꺼멓던 원인): 카드에서는 끈다 */
+#orb .orb-main .mc img { -webkit-mask-image: none !important; mask-image: none !important; }
+/* 버튼의 출발점을 카드 한가운데로 (전에는 동그란 물방울 기준이라 카드에 너무 붙었다) */
+#orb .orb-opt, body.orb-open #orb .orb-opt { left: calc(50% - 38px) !important; top: calc(50% - 38px) !important; }
+
+/* ---------- 최소화 (카드 + 꺼내지는 판): 마우스를 대면 카드가 살짝 커지고, 카드 뒤에 꽂혀 있던 판이 위로 올라온다 ---------- */
+body.mode-bar #orb .orb-cell { position: absolute !important; left: 24px !important; right: auto !important; top: auto !important; bottom: 24px !important; width: 188px !important; height: 116px !important; }
+#orb .orb-main .mc-name { display: none; }
+#orb .orb-main { z-index: 3; transform: none !important; transform-origin: 50% 100%; transition: transform .26s cubic-bezier(.2, 1.2, .3, 1) !important; }
+body.orb-open #orb .orb-main { transform: scale(1.045) !important; }
+body.orb-drag #orb .orb-main { transform: scale(1.03) !important; }
+/* 판: 카드보다 조금 작고 모서리를 깎지 않은 네모. 닫혀 있을 땐 카드 뒤에 숨어 있다 */
+#orb .orb-sheet { position: absolute; left: 9px; right: 9px; top: 8px; height: 100px; z-index: 1; box-sizing: border-box; padding: 8px; display: flex; align-items: flex-start; gap: 8px;
+  border-radius: 9px; background: linear-gradient(160deg, #2b2e35 0%, #1b1d22 46%, #121317 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), inset 0 1px 0 rgba(255,255,255,.35), 0 8px 14px rgba(0,0,0,.5);
+  opacity: 0; transform: translateY(6px); pointer-events: none; transition: transform .34s cubic-bezier(.2, 1.25, .3, 1), opacity .12s ease .06s; }
+body.orb-open #orb .orb-sheet { opacity: 1; transform: translateY(-58px); pointer-events: auto; transition: transform .34s cubic-bezier(.2, 1.25, .3, 1), opacity .1s ease; }
+#orb .orb-sheet .orb-opt, body.orb-open #orb .orb-sheet .orb-opt { position: static !important; left: auto !important; top: auto !important; flex: 1 1 0; width: auto !important; height: 42px !important; margin: 0; padding: 0; border: 0; border-radius: 6px !important;
+  display: grid; place-items: center; opacity: 1 !important; transform: none !important; pointer-events: auto !important; cursor: pointer; color: #fff;
+  background: rgba(255,255,255,.06) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.16) !important; transition: background .14s ease, box-shadow .14s ease !important; -webkit-app-region: no-drag; }
+#orb .orb-sheet .orb-opt:hover { background: #fff !important; box-shadow: none !important; color: #0b0c10; }
+#orb .orb-sheet .orb-opt svg { width: 24px !important; height: 24px !important; stroke: currentColor !important; }
+#orb .orb-sheet .orb-opt[data-id="compact"] svg { width: 28px !important; height: 28px !important; fill: none; }
+/* 카드 칸: 창 둘레 여백 24 안쪽 전체를 쓰고, 카드는 그 맨 아래에 붙인다 (위쪽은 판이 올라올 자리) */
+body.mode-bar #orb { position: absolute !important; left: 24px !important; top: 24px !important; right: 24px !important; bottom: 24px !important; width: auto !important; height: auto !important; inset: 24px !important; }
+body.mode-bar #orb .orb-cell { left: 0 !important; bottom: 0 !important; }
+body.mode-bar #orb { position: fixed !important; }
+
+/* ---------- 최소화: 카드 뒤에서 판 두 장이 올라온다 (서류철에서 서류를 꺼내듯). 한 장을 골라 누른다 ---------- */
+#orb .orb-cell > .orb-sheet.orb-opt, body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { position: absolute !important; left: calc(5px + var(--k) * 6px) !important; right: calc(5px + var(--k) * 6px) !important; top: 8px !important;
+  width: auto !important; height: 100px !important; margin: 0; padding: 9px 0 0 !important; border: 0; box-sizing: border-box; z-index: calc(3 - var(--k)); flex: none;
+  display: flex !important; align-items: flex-start; justify-content: center; gap: 0; cursor: pointer; color: rgba(255,255,255,.82); border-radius: 9px !important;
+  background: linear-gradient(160deg, #30333b 0%, #1d1f25 44%, #131418 100%) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), inset 0 1px 0 rgba(255,255,255,.4), 0 6px 12px rgba(0,0,0,.5) !important;
+  opacity: 0 !important; transform: translateY(6px) !important; pointer-events: none !important;
+  transition: transform .34s cubic-bezier(.2, 1.25, .3, 1), opacity .12s ease .05s, background .14s ease, color .14s ease !important; }
+body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { opacity: 1 !important; pointer-events: auto !important; transform: translateY(calc(var(--k) * -48px - 4px)) !important;
+  transition: transform .34s cubic-bezier(.2, 1.25, .3, 1) calc((var(--k) - 1) * .05s), opacity .1s ease, background .14s ease, color .14s ease !important; }
+/* 고르는 중인 판: 조금 더 뽑혀 올라오고 밝아진다 */
+body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: translateY(calc(var(--k) * -48px - 13px)) !important; color: #0b0c10;
+  background: linear-gradient(160deg, #ffffff 0%, #e6e8ee 60%, #cfd3db 100%) !important; box-shadow: inset 0 0 0 1px #fff, 0 8px 14px rgba(0,0,0,.55) !important; }
+#orb .orb-cell > .orb-sheet.orb-opt svg { width: 26px !important; height: 26px !important; stroke: currentColor !important; }
+#orb .orb-cell > .orb-sheet.orb-opt[data-id="compact"] svg { width: 30px !important; height: 30px !important; fill: none !important; }
+
+/* ---------- 최소화: 판 두 장이 부채꼴로 촤라락 펼쳐진다 ---------- */
+body.mode-bar #orb .orb-cell { left: 28px !important; }                                   /* 창을 옆으로 넓혔으므로 카드를 가운데에 */
+#orb .orb-cell > .orb-sheet.orb-opt, body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { left: 10px !important; right: 10px !important; padding: 0 !important; transform-origin: 50% 165% !important; --rot: 0deg;
+  transform: rotate(0deg) translateY(6px) !important; transition: transform .3s cubic-bezier(.4, 0, .6, 1), opacity .1s ease .16s, background .14s ease, color .14s ease !important; }
+#orb .orb-cell > .orb-sheet.orb-opt[data-id="compact"] { --rot: -15deg; }
+#orb .orb-cell > .orb-sheet.orb-opt[data-id="full"] { --rot: 15deg; }
+#orb .orb-cell > .orb-sheet.orb-opt:first-child:nth-last-child(2) { --rot: 0deg; }           /* 판이 한 장뿐이면 곧게 올라온다 */
+/* 펼침: 뒤쪽 판부터 조금씩 늦게, 살짝 지나쳤다가 제자리로 돌아오며 펼쳐진다 */
+body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(var(--rot)) translateY(-54px) !important;
+  transition: transform .46s cubic-bezier(.16, 1.7, .32, 1) calc((2 - var(--k)) * .07s), opacity .08s ease, background .14s ease, color .14s ease !important; }
+body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(var(--rot)) translateY(-66px) !important; transition-delay: 0s !important; transition-duration: .2s, .08s, .14s, .14s !important; }
+/* 무늬는 올라온 부분의 한가운데에 */
+#orb .orb-cell > .orb-sheet.orb-opt svg { position: absolute !important; left: 50% !important; top: 11px !important; margin: 0 0 0 -13px !important; }
+#orb .orb-cell > .orb-sheet.orb-opt[data-id="compact"] svg { margin-left: -15px !important; top: 9px !important; }
+/* 판 머리: 왼쪽 위에 기능 이름, 오른쪽 위에 무늬 */
+#orb .orb-cell > .orb-sheet.orb-opt .sh-name { position: absolute; left: 13px; top: 12px; display: block; font: 800 14px/1 var(--f-body, "Pretendard"), "Malgun Gothic", sans-serif; font-style: normal; letter-spacing: -.02em; color: inherit; white-space: nowrap; pointer-events: none; }
+#orb .orb-cell > .orb-sheet.orb-opt svg { left: auto !important; right: 12px !important; top: 8px !important; margin: 0 !important; width: 24px !important; height: 24px !important; }
+#orb .orb-cell > .orb-sheet.orb-opt[data-id="compact"] svg { right: 10px !important; top: 6px !important; margin: 0 !important; width: 28px !important; height: 28px !important; }
+/* 부채꼴: 두 판이 왼쪽 · 오른쪽으로 기울며 펼쳐진다 (앞 규칙이 기울기를 0으로 덮어써서 안 펼쳐지던 것을 바로잡음) */
+html body #orb .orb-cell > .orb-sheet.orb-opt[data-id="compact"] { --rot: -17deg !important; }
+html body #orb .orb-cell > .orb-sheet.orb-opt[data-id="full"] { --rot: 17deg !important; }
+html body #orb .orb-cell > .orb-sheet.orb-opt:first-child:nth-last-child(2) { --rot: 0deg !important; }
+#orb .orb-cell > .orb-sheet.orb-opt, body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform-origin: 50% 190% !important; }
+body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(var(--rot)) translateY(-50px) !important; }
+body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(var(--rot)) translateY(-64px) !important; z-index: 2; }
+/* 부채꼴 (바로잡음): 양쪽으로 갈라지는 게 아니라, 한 점(왼쪽 아래)을 축으로 한쪽으로 차례차례 펼쳐진다. 뒤 판일수록 더 많이 돌아 올라온다 */
+#orb .orb-cell > .orb-sheet.orb-opt, body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform-origin: 0% 100% !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * -24px - 16px)) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:first-child:nth-last-child(2) { transform: rotate(-6deg) translateY(-44px) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * -24px - 28px)) !important; z-index: calc(3 - var(--k)) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:first-child:nth-last-child(2):hover { transform: rotate(-6deg) translateY(-56px) !important; }
+
+/* 마우스를 대면 카드가 커지기만 한다. 눌러서 열렸을 때도 커진 채로 있다 */
+body.orb-near #orb .orb-main, body.orb-open #orb .orb-main { transform: scale(1.045) !important; }
+body.orb-drag #orb .orb-main { transform: scale(1.03) !important; }
+/* 고르는 판: 판은 어두운 그대로 두고, 흰 빛 테두리가 판을 감싸며 환하게 빛난다 */
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { color: #fff !important;
+  background: linear-gradient(160deg, #3a3e47 0%, #23262d 44%, #16181d 100%) !important;
+  box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px #fff, 0 0 10px 2px rgba(255,255,255,.95), 0 0 26px 6px rgba(255,255,255,.55), 0 0 46px 10px rgba(255,255,255,.25) !important; }
+/* 고르는 판의 바탕색은 그대로 둔다 (빛 테두리만 더한다) */
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { color: rgba(255,255,255,.95) !important; background: linear-gradient(160deg, #30333b 0%, #1d1f25 44%, #131418 100%) !important; }
+
+/* 고르는 판: 무지개빛 테두리가 흐르며 반짝인다 (판의 색은 그대로) */
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { box-shadow: 0 8px 14px rgba(0,0,0,.55) !important; overflow: visible; }
+#orb .orb-cell > .orb-sheet.orb-opt::before, #orb .orb-cell > .orb-sheet.orb-opt::after { content: ""; position: absolute; pointer-events: none; opacity: 0; transition: opacity .12s ease;
+  background: linear-gradient(90deg, #ff3b6b, #ff9a3d, #ffe45c, #5dff9d, #4fd2ff, #8f7bff, #ff62d0, #ff3b6b) 0 0 / 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* 또렷한 무지개 테두리 선 */
+#orb .orb-cell > .orb-sheet.orb-opt::before { inset: -1px; padding: 2.4px; border-radius: 10px; }
+/* 테두리 밖으로 번지는 무지개 빛 */
+#orb .orb-cell > .orb-sheet.orb-opt::after { inset: -16px; padding: 16px; border-radius: 22px; filter: blur(7px) saturate(1.4) brightness(1.25); }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::before { opacity: 1; animation: sheetRb 1.5s linear infinite; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::after { opacity: .95; animation: sheetRb 1.5s linear infinite, sheetTw .7s ease-in-out infinite alternate; }
+@keyframes sheetRb { to { background-position: -300% 0; } }
+@keyframes sheetTw { from { opacity: .6; } to { opacity: 1; } }
+
+/* ---------- 무지개 테두리 (은은하게): 또렷한 가는 테두리 선 + 그 바깥으로 옅게 번지는 빛. 색은 계속 흘러 바뀐다 ---------- */
+/* 카드: 마우스를 대기만 했을 때 (아직 안 열림) 빛난다. 눌러서 열리면 카드의 빛은 꺼진다 */
+#orb .orb-main .mc-rb { position: absolute; inset: 0; width: 100% !important; height: 100% !important; margin: 0 !important; padding: 0 !important; overflow: visible; pointer-events: none; opacity: 0; transition: opacity .16s ease; stroke-width: initial !important; fill: none; }
+#orb .orb-main .mc-rb .rb-glow { filter: blur(5px); opacity: .55; }
+body.orb-near:not(.orb-open):not(.orb-drag) #orb .orb-main .mc-rb { opacity: 1; }
+/* 판: 열린 뒤 고르는 판만 빛난다 */
+#orb .orb-cell > .orb-sheet.orb-opt::before { inset: -1px; padding: 1.8px; border-radius: 10px; }
+#orb .orb-cell > .orb-sheet.orb-opt::after { inset: -9px; padding: 9px; border-radius: 17px; filter: blur(5px); }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::before { opacity: 1; animation: sheetRb 1.8s linear infinite; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::after { opacity: .5; animation: sheetRb 1.8s linear infinite; }
+/* 무지개를 더 하얗게(파스텔), 둘레에는 뿌연 흰 빛을 조금 더한다 */
+#orb .orb-cell > .orb-sheet.orb-opt::before, #orb .orb-cell > .orb-sheet.orb-opt::after { background: linear-gradient(90deg, #ffa3ba, #ffd0a6, #fff3b8, #b6ffd3, #b0eaff, #cbc2ff, #ffb8ea, #ffa3ba) 0 0 / 300% 100%; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { box-shadow: 0 0 12px 1px rgba(255,255,255,.4), 0 0 26px 4px rgba(255,255,255,.2), 0 8px 14px rgba(0,0,0,.55) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::after { opacity: .62; }
+#orb .orb-main .mc-rb .rb-glow { filter: blur(5px) drop-shadow(0 0 5px rgba(255,255,255,.6)); opacity: .7; }
+#orb .orb-main .mc-rb { filter: drop-shadow(0 0 8px rgba(255,255,255,.35)); }
+
+/* ---------- 최소화 카드를 더 크게 (약 1.28배: 카드 241×149) ---------- */
+body.mode-bar #orb .orb-cell { zoom: 1.28; left: 34px !important; }
+/* 마우스를 대거나 열었을 때: 눈에 띄게 커진다 */
+body.orb-near #orb .orb-main, body.orb-open #orb .orb-main { transform: scale(1.13) !important; }
+body.orb-drag #orb .orb-main { transform: scale(1.05) !important; }
+#orb .orb-main { transition: transform .3s cubic-bezier(.2, 1.35, .3, 1) !important; }
+/* 카드가 위로 커지는 만큼 판도 더 올라온다 */
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * -24px - 30px)) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:first-child:nth-last-child(2) { transform: rotate(-6deg) translateY(-58px) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * -24px - 42px)) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:first-child:nth-last-child(2):hover { transform: rotate(-6deg) translateY(-70px) !important; }
+/* 판의 무지개빛을 카드의 무지개빛과 같게: 같은 색 흐름(비스듬히), 같은 굵기의 선, 같은 폭으로 번지는 빛, 같은 뿌연 흰 빛 */
+#orb .orb-cell > .orb-sheet.orb-opt::before, #orb .orb-cell > .orb-sheet.orb-opt::after { background: linear-gradient(110deg, #ffa3ba, #ffd0a6, #fff3b8, #b6ffd3, #b0eaff, #cbc2ff, #ffb8ea, #ffa3ba) 0 0 / 300% 100%; }
+#orb .orb-cell > .orb-sheet.orb-opt::before { inset: -1px; padding: 1.8px; border-radius: 10px; }
+#orb .orb-cell > .orb-sheet.orb-opt::after { inset: -4px; padding: 7px; border-radius: 13px; filter: blur(5px) drop-shadow(0 0 5px rgba(255,255,255,.6)); }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { box-shadow: 0 0 8px rgba(255,255,255,.35), 0 8px 14px rgba(0,0,0,.55) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::after { opacity: .7; }
+/* 판의 무지개: 카드처럼 테두리 한 바퀴에 여러 색이 다 보이게 (전에는 색의 3분의 1만 보여 한 가지 색처럼 보였다) */
+#orb .orb-cell > .orb-sheet.orb-opt::before, #orb .orb-cell > .orb-sheet.orb-opt::after { background: linear-gradient(110deg, #ffa3ba, #ffd0a6, #fff3b8, #b6ffd3, #b0eaff, #cbc2ff, #ffb8ea, #ffa3ba) 0 0 / 240px 100% repeat-x; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::before { animation: sheetRb2 1.8s linear infinite; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover::after { animation: sheetRb2 1.8s linear infinite; }
+@keyframes sheetRb2 { to { background-position: 240px 0; } }
+/* 앞 판이 튀어나와도 뒤 판의 이름을 가리지 않게: 판 사이를 조금 벌리고, 튀어나오는 정도는 줄인다 */
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * -29px - 24px)) !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * -29px - 31px)) !important; }
+
+/* 판의 무지개 테두리를 카드와 완전히 같은 것으로: 예전에 따로 그리던 것은 끈다 */
+#orb .orb-cell > .orb-sheet.orb-opt::before, #orb .orb-cell > .orb-sheet.orb-opt::after { content: none !important; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { box-shadow: inset 0 0 0 1px rgba(255,255,255,.26), 0 8px 14px rgba(0,0,0,.55) !important; }
+#orb .orb-cell > .orb-sheet.orb-opt svg.sh-rb { position: absolute !important; left: 0 !important; top: 0 !important; right: auto !important; width: 100% !important; height: 100% !important; margin: 0 !important; overflow: visible; pointer-events: none;
+  opacity: 0; transition: opacity .16s ease; stroke: initial !important; fill: none !important; filter: drop-shadow(0 0 8px rgba(255,255,255,.35)); }
+#orb .orb-cell > .orb-sheet.orb-opt svg.sh-rb .rb-glow { filter: blur(5px) drop-shadow(0 0 5px rgba(255,255,255,.6)); opacity: .7; stroke-width: 7px; }
+#orb .orb-cell > .orb-sheet.orb-opt svg.sh-rb .rb-line { stroke-width: 1.8px; }
+html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover svg.sh-rb { opacity: 1; }
+
+/* 빛이 창 가장자리에 잘리지 않게: 카드 왼쪽 여백을 넓힌다 (창도 그만큼 넓혔다) */
+body.mode-bar #orb .orb-cell { left: 56px !important; }
+/* 마우스를 떼면 바로 반응한다: 빛은 곧바로 꺼지고, 카드는 빨리 줄어들고, 판은 빨리 들어간다. (켜질 때 · 펼쳐질 때의 움직임은 그대로) */
+#orb .orb-main .mc-rb, #orb .orb-cell > .orb-sheet.orb-opt svg.sh-rb { transition: opacity .05s linear !important; }
+body.orb-near:not(.orb-open):not(.orb-drag) #orb .orb-main .mc-rb, html body.orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover svg.sh-rb { transition: opacity .12s ease !important; }
+#orb .orb-main { transition: transform .14s cubic-bezier(.3, 0, .4, 1) !important; }
+body.orb-near #orb .orb-main, body.orb-open #orb .orb-main { transition: transform .3s cubic-bezier(.2, 1.35, .3, 1) !important; }
+#orb .orb-cell > .orb-sheet.orb-opt { transition: transform .15s cubic-bezier(.4, 0, .7, 1), opacity .06s linear .1s, background .14s ease, color .14s ease !important; }
+
+/* ---------- 최소화: 카드는 창 한가운데. 판은 자리가 있는 쪽으로 펼쳐진다 (화면 가장자리에서는 반대쪽) ---------- */
+body.mode-bar #orb .orb-cell { left: 76px !important; bottom: 117px !important; }
+/* 기본: 위로, 왼쪽 아래를 축으로 */
+/* 오른쪽 아래를 축으로 (왼쪽에 자리가 없을 때) */
+body[data-orbh="right"] #orb .orb-cell > .orb-sheet.orb-opt, body[data-orbh="right"].orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform-origin: 100% 100% !important; }
+html body[data-orbh="right"].orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(calc(var(--k) * 9deg)) translateY(calc(var(--k) * -29px - 24px)) !important; }
+html body[data-orbh="right"].orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(calc(var(--k) * 9deg)) translateY(calc(var(--k) * -29px - 31px)) !important; }
+/* 아래로 (위에 자리가 없을 때): 판이 카드 아래로 나오고, 이름과 무늬는 판 아래쪽에 놓인다. 카드는 아래가 아니라 위쪽을 붙든 채 커진다 */
+body[data-orbv="down"] #orb .orb-main { transform-origin: 50% 0% !important; }
+body[data-orbv="down"] #orb .orb-cell > .orb-sheet.orb-opt, body[data-orbv="down"].orb-open #orb .orb-cell > .orb-sheet.orb-opt { top: auto !important; bottom: 8px !important; transform-origin: 0% 0% !important; }
+body[data-orbv="down"][data-orbh="right"] #orb .orb-cell > .orb-sheet.orb-opt, body[data-orbv="down"][data-orbh="right"].orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform-origin: 100% 0% !important; }
+body[data-orbv="down"] #orb .orb-cell > .orb-sheet.orb-opt { transform: translateY(-6px) !important; }
+html body[data-orbv="down"].orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(calc(var(--k) * 9deg)) translateY(calc(var(--k) * 29px + 24px)) !important; }
+html body[data-orbv="down"].orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(calc(var(--k) * 9deg)) translateY(calc(var(--k) * 29px + 31px)) !important; }
+html body[data-orbv="down"][data-orbh="right"].orb-open #orb .orb-cell > .orb-sheet.orb-opt { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * 29px + 24px)) !important; }
+html body[data-orbv="down"][data-orbh="right"].orb-open #orb .orb-cell > .orb-sheet.orb-opt:hover { transform: rotate(calc(var(--k) * -9deg)) translateY(calc(var(--k) * 29px + 31px)) !important; }
+body[data-orbv="down"] #orb .orb-cell > .orb-sheet.orb-opt .sh-name { top: auto; bottom: 12px; }
+body[data-orbv="down"] #orb .orb-cell > .orb-sheet.orb-opt > svg:not(.sh-rb) { top: auto !important; bottom: 8px !important; }
+body[data-orbv="down"] #orb .orb-cell > .orb-sheet.orb-opt[data-id="compact"] > svg:not(.sh-rb) { top: auto !important; bottom: 6px !important; }
+/* 판이 위(또는 아래)로 다 펼쳐져도 창 끝에 잘리지 않게 창을 위아래로 늘렸다: 카드는 여전히 한가운데 */
+body.mode-bar #orb .orb-cell { bottom: 187px !important; }
+/* 카드 자리 바로잡기: 카드를 키우는 배율(1.28)이 자리 값에도 곱해져서, 카드가 계산한 자리(창 한가운데)보다 위 · 오른쪽에 그려지고 있었다.
+   창 안에서 카드의 왼쪽 위가 정확히 (100, 210)에 오도록 배율을 나눈 값으로 적는다 */
+body.mode-bar #orb .orb-cell { left: calc(76px / 1.28) !important; bottom: calc(187px / 1.28) !important; }
+
+/* ============ 최소화 (최종): 윗줄만 남기기 ============
+   창이 윗줄 한 줄로 말려 올라간다. 윗줄은 전체 · 간략화 때와 같은 자리 · 같은 모양이고, 아래 내용만 접힌다 */
+body.mode-strip #pinned, body.mode-strip #compact, body.mode-strip #view, body.mode-strip #tabs, body.mode-strip #rail, body.mode-strip #orb, body.mode-strip #boot { display: none !important; }
+body.mode-strip #bar { border-bottom: 0 !important; }
+body.mode-strip #bar::after { content: none !important; }
+/* 단계 버튼 셋 (최소화 · 간략화 · 펼치기): 어느 단계에서든 윗줄 오른쪽에 있고, 지금 단계가 밝게 켜진다 */
+#nav .modeseg { margin-left: auto; display: flex; align-items: center; gap: 4px; flex: none; -webkit-app-region: no-drag; }
+#nav .modeseg .mb { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 6px; display: grid; place-items: center; background: none; color: rgba(255,255,255,.42); cursor: pointer; transition: background .12s ease, color .12s ease; -webkit-app-region: no-drag; }
+#nav .modeseg .mb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#nav .modeseg .mb:hover { background: rgba(255,255,255,.12); color: #fff; }
+#nav .modeseg .mb.on { background: #fff; color: #0b0c10; }
+#nav .modeseg .mb.off { opacity: .28; cursor: default; }
+#nav .modeseg .mb.off:hover { background: none; color: rgba(255,255,255,.42); }
+
+/* 닫기: 단계 버튼과 같은 모양. 윗줄 왼쪽 끝에 있고, 옆의 버튼들과는 조금 떨어져 있다 */
+#nav .mb.xb { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 6px; display: grid; place-items: center; flex: none; background: none; color: rgba(255,255,255,.42); cursor: pointer; margin-right: 6px;
+  transition: background .12s ease, color .12s ease; -webkit-app-region: no-drag; }
+#nav .mb.xb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#nav .mb.xb:hover { background: #e5484d; color: #fff; }
+
+/* 윗줄 배치 (최종): 왼쪽 끝에 단계 버튼 셋, 오른쪽 끝에 닫기 */
+#nav .modeseg { margin-left: 0; margin-right: 6px; }
+#nav .mb.xb { margin-left: auto; margin-right: 0; }
+
+/* ============ 왼쪽 세로 칸: 단계 버튼 셋 (최소화 · 간략화 · 펼치기) ============
+   창을 왼쪽으로 48만큼 넓혀 만든 칸. 버튼은 어느 단계에서든 창의 같은 자리(왼쪽 위)에 세로로 있다 */
+#shell { padding-left: 48px !important; }
+#moderail { position: absolute; left: 9px; top: 8px; z-index: 9; -webkit-app-region: no-drag; }
+#moderail .modeseg { display: flex; flex-direction: column; align-items: center; gap: 5px; margin: 0; }
+#moderail .mb { width: 30px; height: 28px; padding: 0; border: 0; border-radius: 6px; display: grid; place-items: center; background: none; color: rgba(255,255,255,.45); cursor: pointer; transition: background .12s ease, color .12s ease; -webkit-app-region: no-drag; }
+#moderail .mb svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#moderail .mb:hover { background: rgba(255,255,255,.12); color: #fff; }
+#moderail .mb.on { background: #fff; color: #0b0c10; }
+#moderail .mb.off { opacity: .28; cursor: default; }
+#moderail .mb.off:hover { background: none; color: rgba(255,255,255,.45); }
+/* 최소화: 윗줄과 사용 중인 덱 칸까지 보여 준다 (왼쪽 버튼 셋의 높이와 맞는다) */
+body.mode-strip #pinned { display: block !important; }
+
+/* 최소화인데 사용 중인 덱이 없을 때: 빈 칸 대신 안내 칸 (누르면 펼쳐진다) */
+#pinned .group.pin.none { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 4px; width: 100%; min-height: 60px; padding: 0 16px; border: 0; cursor: pointer; text-align: left; -webkit-app-region: no-drag; }
+#pinned .group.pin.none .pn-title { font-size: 14px; font-weight: 700; color: rgba(255,255,255,.85); }
+#pinned .group.pin.none .pn-sub { font-size: 12px; color: rgba(255,255,255,.45); }
+
+/* ============ 세로 칸을 오른쪽으로 (최종) ============
+   창 오른쪽에 48 폭의 칸: 위에서부터 닫기 · 펼치기 · 간략화 · 최소화 · 솔랭/더블업 전환 */
+#shell { padding-left: 0 !important; padding-right: 48px !important; }
+#moderail { left: auto; right: 9px; top: 8px; }
+#moderail .mb.xb { margin: 0; }
+#moderail .mb.xb:hover { background: #e5484d; color: #fff; }
+#moderail .sep { display: block; width: 18px; height: 1px; margin: 4px 0; background: rgba(255,255,255,.14); }
+#moderail .mb.qb svg { width: 19px; height: 19px; }
+/* 최소화에서는 솔랭/더블업 전환을 숨긴다 (목록이 안 보이는 상태라 쓸 일이 없고, 창을 낮게 유지한다) */
+body.mode-strip #moderail .qb, body.mode-strip #moderail .qsep { display: none; }
+
+/* 오른쪽 세로 칸 배치 (최종): 맨 위에 닫기, 맨 아래에 솔랭/더블업 전환, 그 바로 위에 펼치기 · 간략화 · 최소화 */
+#moderail { top: 8px; bottom: 10px; }
+#moderail .modeseg { height: 100%; }
+#moderail .modeseg > .sep:not(.qsep) { flex: 1 1 auto; width: 1px; height: auto; margin: 0; background: none; }
+
+/* 닫기와 솔랭/더블업 전환은 전체 화면(펼치기)에서만 보인다. 간략화 · 최소화에서는 단계 버튼 셋만 칸 위쪽에 가지런히 놓인다 */
+body.mini #moderail .xb, body.mini #moderail .qb, body.mini #moderail .sep { display: none !important; }
+body.mini #moderail .modeseg { justify-content: flex-start; gap: 6px; }
+/* 최소화에서는 버튼 셋을 칸 높이 한가운데에 둔다 (위아래 여백이 같게) */
+body.mode-strip #moderail { top: 0; bottom: 0; }
+body.mode-strip #moderail .modeseg { justify-content: center; }
+/* 전체 화면: 맨 위 닫기, 맨 아래 솔랭/더블업 전환, 그 위에 단계 버튼 셋. 위아래 여백을 같게 맞춘다 */
+body:not(.mini) #moderail { top: 9px; bottom: 9px; }
+body:not(.mini) #moderail .modeseg { gap: 6px; }
+body:not(.mini) #moderail .sep.qsep { margin: 5px 0; }
+
+/* 솔랭/더블업 전환: 원래의 토글 스위치를 세로로 세워 오른쪽 칸 맨 아래에 둔다 (위가 솔랭, 아래가 더블업) */
+#moderail .qv { position: relative; display: block; width: 30px; height: 64px; flex: none; }
+#moderail .qv .qswitch { position: absolute; left: 50%; top: 50%; margin: 0 !important; transform: translate(-50%, -50%) rotate(90deg); transform-origin: 50% 50%; flex: none; }
+#moderail .qv .qswitch .qic { transform: rotate(-90deg); }
+body.mini #moderail .qv { display: none !important; }
+
+/* ============ 오른쪽 세로 칸 배치 (다시 정함) ============
+   맨 위: 단계 버튼 (지금 단계의 버튼은 빼고 나머지 둘) · 맨 아래: 닫기 (전체 화면에서만) */
+#moderail .mb.on { display: none !important; }                                   /* 지금 단계의 버튼은 보이지 않는다 */
+#moderail, body.mode-strip #moderail, body:not(.mini) #moderail { top: 8px; bottom: 13px; }
+#moderail .modeseg, body.mini #moderail .modeseg, body.mode-strip #moderail .modeseg, body:not(.mini) #moderail .modeseg { justify-content: flex-start; gap: 6px; height: 100%; }
+#moderail .modeseg > .sep:not(.qsep) { display: block !important; flex: 1 1 auto; width: 1px; height: auto; margin: 0; background: none; }
+/* 윗줄 오른쪽 끝의 솔랭/더블업 토글 */
+#nav .navq { margin-left: auto; display: flex; align-items: center; flex: none; -webkit-app-region: no-drag; }
+
+/* 전체 화면: 맨 아래 닫기의 아래 여백을 오른쪽 · 위 여백과 같게 */
+#moderail, body.mode-strip #moderail, body:not(.mini) #moderail { bottom: 9px; }
+/* 최소화: 윗줄(랭크 · 패치 문구)은 없애고, 지금 사용 중인 덱 칸과 오른쪽 버튼만 남긴다. 덱 칸 둘레의 빈 곳을 잡고 창을 끌 수 있다 */
+body.mode-strip #bar { display: none !important; }
+body.mode-strip #pinned { -webkit-app-region: drag; }
+body.mode-strip #pinned .group.pin { -webkit-app-region: drag; }
+body.mode-strip #pinned button, body.mode-strip #pinned .group.pin.none { -webkit-app-region: no-drag; }
+body.mode-strip #moderail .sep { -webkit-app-region: drag; }
+/* 최소화: 버튼 둘의 위아래 여백을 같게 */
+body.mode-strip #moderail { top: 11px; bottom: 11px; }
+body.mode-strip #moderail { top: 14px; bottom: 14px; }
+body.mode-strip #moderail { top: 11px; bottom: 11px; }
+/* 최소화: 버튼 둘을 칸 높이 한가운데에 */
+body.mode-strip #moderail { top: 0; bottom: 0; }
+body.mode-strip #moderail .modeseg { justify-content: center !important; }
+body.mode-strip #moderail .modeseg > .sep { display: none !important; }
+
+/* ============ 게임 가이드 화면 (기물 수 · 리롤 확률 / 보상 · 확률 / 골드 · 경험치 / 피해량 공식) ============ */
+#moderail .gsep { display: block; width: 18px; height: 1px; margin: 5px 0; background: rgba(255,255,255,.14); flex: none; }
+#moderail .mb.gb svg { width: 19px; height: 19px; }
+#moderail .mb.gb.act { background: #fff; color: #0b0c10; }
+body.mode-strip #moderail .gb, body.mode-strip #moderail .gsep { display: none !important; }      /* 최소화에서는 숨긴다 (자리가 없다) */
+.page.guide { display: block; padding-bottom: 28px; }
+.g-head { margin: 4px 0 14px; }
+.g-title { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; color: #fff; line-height: 1.2; }
+.g-sub { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,.55); }
+.g-note, .g-src, .g-desc { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.55; color: rgba(255,255,255,.55); }
+.g-src { margin-top: 22px; font-size: 11.5px; color: rgba(255,255,255,.32); }
+.g-desc { margin: 10px 2px 10px; color: rgba(255,255,255,.7); }
+/* 기물 수: 코스트마다 큰 숫자 칸 */
+.g-pools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.g-pool { --cc: #a4abbb; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; padding: 12px 2px 10px; background: linear-gradient(180deg, #23262d, #17191d); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08), inset 0 3px 0 var(--cc); }
+.g-pool i { font-style: normal; font-size: 11.5px; font-weight: 700; color: var(--cc); white-space: nowrap; }
+.g-pool b { font: 400 30px/1 "Black Ops One", var(--f-wide, sans-serif), sans-serif; color: #fff; letter-spacing: 0; }
+.g-pool small { font-size: 10.5px; color: rgba(255,255,255,.45); white-space: nowrap; }
+.g-pool.c1, .g-odds-row b.c1 { --cc: #a4abbb; } .g-pool.c2, .g-odds-row b.c2 { --cc: #30d158; } .g-pool.c3, .g-odds-row b.c3 { --cc: #3d9bff; }
+.g-pool.c4, .g-odds-row b.c4 { --cc: #cf6bff; } .g-pool.c5, .g-odds-row b.c5 { --cc: #ffd60a; } .g-pool.c7 { --cc: #ff7ad9; }
+/* 레벨별 상점 확률 */
+.g-odds { margin-top: 10px; padding: 4px 0 !important; }
+.g-odds-row { display: grid; grid-template-columns: 54px repeat(5, minmax(0, 1fr)); align-items: center; min-height: 34px; padding: 0 10px; }
+.g-odds-row + .g-odds-row { box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.g-odds-row > span { font-size: 13px; font-weight: 700; color: rgba(255,255,255,.7); }
+.g-odds-row > b { text-align: center; font-size: 15px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.g-odds-row > b small { font-size: 10px; font-weight: 600; color: rgba(255,255,255,.45); margin-left: 1px; }
+.g-odds-row > b.zero { color: rgba(255,255,255,.2); font-weight: 400; }
+.g-odds-head > span { font-size: 11.5px; color: rgba(255,255,255,.45); }
+.g-odds-head > b { color: var(--cc); font-size: 13px; }
+.g-odds-head > b::after { content: "코"; font-size: 10.5px; margin-left: 1px; opacity: .8; }
+/* 두 줄짜리 표 */
+.g-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; align-items: start; }
+.gt { margin-top: 10px; padding: 2px 0 !important; }
+.gt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; padding: 0 12px; }
+.gt-row + .gt-row { box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.gt-row span { min-width: 0; font-size: 13px; color: rgba(255,255,255,.75); }
+.gt-row b { flex: none; font-size: 14.5px; font-weight: 700; color: #fff; font-variant-numeric: tabular-nums; }
+.gt-head span, .gt-head b { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.42); }
+/* 피해량 공식 */
+.g-formula { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 10px; margin-top: 4px; padding: 14px 12px !important; text-align: center; }
+.g-formula span { font-size: 13px; color: rgba(255,255,255,.8); }
+.g-formula i { font-style: normal; font-size: 16px; color: rgba(255,255,255,.4); }
+.g-formula b { font-size: 14px; font-weight: 800; color: #fff; }
+/* 보상 · 확률 */
+.g-pick { margin-top: 12px; }
+.g-pick em { display: block; font-style: normal; font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.45); margin: 0 2px 6px; }
+.g-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.g-chip { height: 28px; padding: 0 10px; border: 0; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); color: rgba(255,255,255,.75); font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; transition: background .12s ease, color .12s ease; }
+.g-chip:hover { background: rgba(255,255,255,.16); color: #fff; }
+.g-chip.on { background: #fff; color: #0b0c10; box-shadow: none; }
+.g-rw { margin-top: 10px; padding: 2px 0 !important; }
+.g-rw-row { display: grid; grid-template-columns: minmax(84px, 30%) minmax(0, 1fr); gap: 10px; align-items: start; padding: 9px 12px; }
+.g-rw-row + .g-rw-row { box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+.g-rw-row > span { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.45; overflow-wrap: anywhere; }
+.g-rw-row > b { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-weight: 400; }
+.g-rw-row > b i { font-style: normal; font-size: 12.5px; line-height: 1.45; color: rgba(255,255,255,.78); overflow-wrap: anywhere; }
+.g-rw-row > b i + i { padding-top: 5px; box-shadow: inset 0 1px 0 rgba(255,255,255,.05); }
+.g-rw-head > span, .g-rw-head > b { font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.42); }
+/* 가이드 아이콘은 전체 화면(펼치기)에서만 보인다 */
+body.mini #moderail .gb, body.mini #moderail .gsep { display: none !important; }
+
+/* ============ 오른쪽 칸의 세로 막대: 목록 위치 + 티어 구간 ============ */
+#moderail .trk { position: relative; flex: 1 1 auto; width: 20px; min-height: 40px; margin: 10px 0 8px; cursor: pointer; touch-action: none; -webkit-app-region: no-drag; }
+#moderail .trk::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255,255,255,.1); }
+#moderail .trk-seg { position: absolute; left: 50%; width: 4px; margin-left: -2px; opacity: .9; pointer-events: none; }
+#moderail .trk-win { position: absolute; left: 3px; right: 3px; top: 0; height: 12px; box-sizing: border-box; border: 1.2px solid #fff; background: rgba(255,255,255,.14); pointer-events: none; display: none; }
+#moderail .trk:hover .trk-win { background: rgba(255,255,255,.28); }
+#moderail .trk + .sep { display: none !important; }                 /* 막대가 빈 자리를 채우므로 따로 띄우는 칸은 필요 없다 */
+body.mini #moderail .trk { display: none !important; }
+
+/* ============ 오른쪽 칸의 빈 자리: 장식 (가는 세로선 사이에 세로로 눕힌 작은 글자) ============ */
+#moderail .trk { display: none !important; }
+#moderail .rdeco { flex: 1 1 auto; min-height: 60px; width: 20px; margin: 12px 0 10px; display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none; overflow: hidden; }
+#moderail .rdeco i { flex: 1 1 0; width: 1px; min-height: 12px; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,.16)); }
+#moderail .rdeco i:last-child { background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,0)); }
+#moderail .rdeco span { flex: none; writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap; font: 400 9px/1 "Michroma", var(--f-wide, sans-serif), sans-serif; letter-spacing: .3em; color: rgba(255,255,255,.26); }
+#moderail .rdeco span b { font-weight: 400; color: rgba(255,255,255,.62); margin-bottom: .5em; }
+#moderail .rdeco + .sep { display: none !important; }
+body.mini #moderail .rdeco { display: none !important; }
+
+/* ============ 전체 화면: 윗줄을 없앤다 ============
+   모드 · 패치 글자와 솔랭/더블업 토글은 오른쪽 칸으로, 뒤로 가기는 화면 맨 위 줄로 옮겼다. 그만큼 목록이 위로 올라온다 */
+#moderail .rdeco { display: none !important; }
+/* 솔랭/더블업 토글: 가이드 아이콘 바로 위. 손잡이(32×24)에 맞는 크기로 세워 둔다 */
+#moderail .qv { width: 30px; height: 70px; margin: 0; flex: none; }
+#moderail .qv .qswitch { width: 66px !important; height: 28px !important; border-radius: 14px !important; }
+/* 모드 · 패치 글자: 예전 윗줄의 글자 그대로(같은 글꼴 · 크기 · 색)를 세로로 세운다.
+   위쪽 버튼 무리의 끝과 아래쪽 끝(닫기, 없으면 칸 맨 아래) 사이의 한가운데에 온다 */
+#moderail .rlabel { flex: none; margin: auto 0 !important; writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap; pointer-events: none;
+  font: 400 10.5px/1 var(--f-wide, "Michroma"), sans-serif; letter-spacing: .14em; color: rgba(255,255,255,.34); }
+#moderail .rlabel b { font-weight: 400; color: #fff; }
+#moderail .rlabel + .sep { display: none !important; }
+body.mode-strip #moderail .rlabel { display: none !important; }
+/* 오른쪽 칸의 빈 곳: 잡고 끌면 창이 옮겨진다 */
+#moderail { cursor: grab; }
+#moderail button, #moderail .qswitch { cursor: pointer; }
+body.win-drag, body.win-drag * { cursor: grabbing !important; }
+/* 뒤로 가기 줄 (덱 상세 · 가이드 화면 맨 위) */
+.pg-back { display: flex; margin: 0 0 14px; }
+.pg-back .back { display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 12px 0 8px; border: 0; cursor: pointer; font-size: 13px; font-weight: 700; }
+.pg-back .back svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* 글자를 버튼 사이 한가운데에: 빈 자리를 채우던 칸(.sep)이 글자 밑의 자리를 다 차지하고 있었다. 그 칸을 없애면 글자의 위아래 여백이 똑같이 나뉜다 */
+html body #moderail .modeseg > .rlabel + .sep:not(.qsep) { display: none !important; }
+/* 간략화: 글자가 칸의 마지막 항목이라 버튼 사이 간격(6)이 위쪽에만 붙는다. 그만큼 위로 올려 위아래를 똑같이 맞춘다 */
+body.mini #moderail .rlabel { position: relative; top: -3px; }
+
+/* ============ 오른쪽 칸의 글자 띠 (처음 메탈 디자인의 흘러가는 띠를 세로로) ============
+   버튼 사이(간략화에서는 버튼과 칸 끝 사이)의 빈 자리를 꽉 채우고, 글자가 위로 천천히 흐른다. 위아래 끝은 부드럽게 사라진다 */
+html body #moderail .rlabel { position: relative; top: 0 !important; flex: 1 1 auto; align-self: center; width: 22px; min-height: 60px; margin: 14px 0 !important; overflow: hidden;
+  writing-mode: horizontal-tb; letter-spacing: 0; color: inherit;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 84%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 16%, #000 84%, transparent 100%); }
+html body.mini #moderail .rlabel { margin: 14px 0 20px !important; }      /* 간략화: 마지막 항목이라 위쪽에만 붙는 버튼 간격(6)만큼 아래를 더 띄워 위아래를 같게 */
+#moderail .rt-run { position: absolute; left: 50%; top: 0; display: block; writing-mode: vertical-rl; text-orientation: mixed; white-space: nowrap;
+  font: 400 10.5px/1 var(--f-wide, "Michroma"), sans-serif; letter-spacing: .14em; color: rgba(255,255,255,.34);
+  will-change: transform; animation: rtRun 40s linear infinite; }
+#moderail .rt-run > span { display: inline-block; }
+#moderail .rt-run b { font-weight: 400; color: #fff; }
+@keyframes rtRun { from { transform: translate(-50%, 0); } to { transform: translate(-50%, -50%); } }
+
+/* 펼치기 상태에서 창을 옮기는 손잡이: 판 맨 위의 띠(덱 칸 위 여백)와 사용 중인 덱 칸(버튼 말고) */
+#topgrip { display: none; }
+body.over #topgrip { display: block; position: absolute; left: 0; right: 48px; top: 0; height: 14px; z-index: 8; cursor: grab; }
+body.over #pinned .group.pin { cursor: grab; user-select: none; }
+body.over #pinned .group.pin button { cursor: pointer; }
+
+/* 창 옮기기는 빈 곳 어디서나 직접 처리한다: Windows의 '잡는 곳'(app-region)은 모두 끈다. 그쪽은 두 번 누르면 창을 최대화하고, 화면 가장자리에 붙이며 크기를 바꾸기도 했다 */
+html body #bar, html body.mode-strip #pinned, html body.mode-strip #pinned .group.pin, html body.mode-strip #moderail .sep, html body #moderail { -webkit-app-region: no-drag !important; }
+body.win-drag, body.win-drag * { user-select: none !important; }
+html body .appname, html body #nav, html body #shell, html body #shell * { -webkit-app-region: no-drag !important; }
+/* 글자 띠는 일정한 속도로 흐른다: 모든 움직임에 부드러운 가감속을 거는 메탈 테마의 공통 규칙이 이 띠에도 걸려, 한 바퀴마다 느려졌다 멈췄다 다시 움직였다 */
+html body #moderail .rt-run { animation-timing-function: linear !important; }
