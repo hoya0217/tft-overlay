@@ -2582,3 +2582,8 @@ html body[data-theme="metal"] .mx-hero2.top .hx-foil > i { position: absolute; l
 @keyframes foilSlide { from { transform: translateY(0); } to { transform: translateY(50%); } }
 html body[data-theme="metal"] #view .mx-hero2.top:is(:hover, .hot) .hx-foil > i { animation-duration: 3s; }
 html body[data-theme="metal"].inactive .mx-hero2.top .hx-foil > i { animation-play-state: paused; }
+/* 바로잡기: 예전 줄은 위로 흘렀다(초당 약 108px, 올렸을 때 약 215px). 방향과 속도를 예전과 같게 맞춘다.
+   (예전 줄은 6초마다 한 번 무늬가 툭 끊겼는데, 지금은 한 바퀴 길이를 무늬 한 칸에 맞춰 끊김 없이 이어진다) */
+html body[data-theme="metal"] .mx-hero2.top .hx-foil > i { top: 0; animation-name: foilSlideUp; animation-duration: 5s; }
+@keyframes foilSlideUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+html body[data-theme="metal"] #view .mx-hero2.top:is(:hover, .hot) .hx-foil > i { animation-duration: 2.5s; }
