@@ -677,12 +677,12 @@ function heroHtml(c, kind) {
   return `<div class="mx mx-hero2 ${kind}" data-tier="${esc(c.tier)}"${kind === 'top' ? ` data-act="open" data-id="${esc(c.id)}"` : ''}>${kind === 'top' ? '<i class="hx-foil"><i></i></i>' : ''}
     <div class="hx-art"><img src="${SPLASH}${esc(u.k)}.png" alt=""></div><i class="hx-shade"></i>
     ${ringHtml(ring)}
-    <div class="hx-wide" aria-hidden="true"><span>${wide}</span><span>${wide}</span></div>
+    <div class="hx-wide" aria-hidden="true"><span>${wide}</span>${kind === 'top' ? '<i class="ff"><i></i></i>' : ''}<span>${wide}</span></div>
     <div class="hx-roster">${roster}</div>
-    <div class="hx-info"><span class="hx-tag">${kind === 'top' ? '평균 등수 1위 덱' : esc(p.kind) + ' · ' + esc(p.short)}</span><b class="hx-name">${esc(c.name)}</b>
+    <div class="hx-info"><span class="hx-tag">${kind === 'top' ? '평균 등수 1위 덱' : esc(p.kind) + ' · ' + esc(p.short)}${kind === 'top' ? '<i class="ff"><i></i></i>' : ''}</span><b class="hx-name">${esc(c.name)}</b>
       <div class="hx-nums"><div><i>평균 등수</i><b class="dec">${fmt(c.avg)}</b></div><div><i>순방</i><b class="dec">${fmt(c.top4, 0)}<small>%</small></b></div><div><i>픽률</i><b class="dec">${fmt(c.pick, 1)}<small>%</small></b></div></div></div>
     <div class="hx-code"><i class="mx-bar" style="${barcode(c.id)}"></i><span>CMP-${esc(c.id)}</span></div>
-    <b class="hx-tier t-${esc(c.tier)}">${esc(c.tier)}</b>
+    <b class="hx-tier t-${esc(c.tier)}">${esc(c.tier)}${kind === 'top' ? '<i class="ff"><i></i></i>' : ''}</b>
   </div>`;
 }
 // 전원이 켜지는 시퀀스: 큰 글자가 들어오고 카운터가 올라간 뒤 화면이 열린다

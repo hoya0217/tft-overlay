@@ -2587,3 +2587,22 @@ html body[data-theme="metal"].inactive .mx-hero2.top .hx-foil > i { animation-pl
 html body[data-theme="metal"] .mx-hero2.top .hx-foil > i { top: 0; animation-name: foilSlideUp; animation-duration: 5s; }
 @keyframes foilSlideUp { from { transform: translateY(0); } to { transform: translateY(-50%); } }
 html body[data-theme="metal"] #view .mx-hero2.top:is(:hover, .hot) .hx-foil > i { animation-duration: 2.5s; }
+
+/* 1위 배너 올림 효과 가볍게: 무지개를 매번 다시 그리지 않고, 한 번 그려 둔 띠를 옆으로 미끄러뜨린다.
+   모양·방향·속도는 예전과 같다 (예전: 5초에 폭의 2.64배 이동 → 지금: 4.1667초에 한 무늬(2.2배) 이동). */
+html body[data-theme="metal"] .mx-hero2.top .ff { display: none; position: absolute; overflow: hidden; pointer-events: none; }
+html body[data-theme="metal"] .mx-hero2.top .ff > i { position: absolute; left: 0; top: 0; bottom: 0; width: 440%; background: var(--foil) 0 0 / 50% 100% repeat-x; will-change: transform; animation: foilSlideL 4.1667s linear infinite; animation-timing-function: linear !important; }
+@keyframes foilSlideL { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+html body[data-theme="metal"] #view .mx-hero2.top.mx-hero2:is(:hover, .hot) .ff { display: block; }
+html body[data-theme="metal"] .mx-hero2.top .hx-tag .ff { inset: 0; z-index: -1; clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); filter: saturate(1.4) brightness(.84); }
+html body[data-theme="metal"] .mx-hero2.top .hx-tag .ff::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.32) 0%, rgba(255,255,255,0) 55%); }
+html body[data-theme="metal"] .mx-hero2.top .hx-tag .ff > i { animation-duration: 5s; }
+html body[data-theme="metal"] .mx-hero2.top .hx-tier .ff { inset: 0 0 6px 0; z-index: -1; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%, 0 14px); filter: saturate(1.2); animation: tierSlam .55s ease-out both; animation-timing-function: ease-out !important; }
+html body[data-theme="metal"] .mx-hero2.top .hx-tier .ff::after { content: ""; position: absolute; inset: 0; background: var(--gloss); }
+html body[data-theme="metal"] .mx-hero2.top .hx-tier .ff > i { animation-delay: .55s; }
+html body[data-theme="metal"] .mx-hero2.top .hx-wide .ff { left: 0; z-index: 1; bottom: 0; width: 26px; height: 2px; transform: scaleX(.59); transform-origin: 0 50%; }
+html body[data-theme="metal"] #view .mx-hero2.top.mx-hero2.mx-hero2:is(:hover, .hot) .hx-tag.hx-tag::before,
+html body[data-theme="metal"] #view .mx-hero2.top.mx-hero2.mx-hero2:is(:hover, .hot) .hx-tier.hx-tier::before { background: none !important; filter: none !important; animation: none !important; }
+html body[data-theme="metal"] #view .mx-hero2.top.mx-hero2.mx-hero2:is(:hover, .hot) .hx-wide.hx-wide::after { animation: none !important; background: none !important; }
+html body[data-theme="metal"] #view .deckglow.deckglow.deckglow[data-tier="hero"]::after, html body[data-theme="metal"] #view .deckglow.deckglow.deckglow[data-tier="hero"].on::after { animation: none !important; }
+body.inactive .mx-hero2.top .ff > i { animation-play-state: paused; }
